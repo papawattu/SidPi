@@ -50,6 +50,31 @@ To setup a proxy to forward the ACID64 traffic you can use (on Windows)..
 
 netsh interface portproxy add v4tov4 listenport=6581 listenaddress=127.0.0.1 connectport=6581 connectaddress=<IP of your PI>
 
-You can order the PCB from here https://oshpark.com/shared_projects/vRw7mWuD
+4) Ordering the board
+
+The current board is Rev d, a Raspberry Pi HAT that takes a 6581 or an 8580. **It has not been built or tested yet, so order a small batch first.** These steps are for PCBWay with turnkey assembly, where they supply and fit the parts. You supply the SID.
+
+1. Download the three files from the `manufacturing` folder: `sidpi-revd-gerbers.zip` (leave it zipped), `BOM.csv` (parts list) and `CPL.csv` (part positions). Always take all three from the same version.
+2. Log in at https://www.pcbway.com, as uploading files needs an account, and start a PCB quote with assembly.
+3. Choose the board options:
+
+   | Option | Value |
+   |---|---|
+   | Size | 65 x 56 mm, single pieces |
+   | Quantity | 5 (the minimum) |
+   | Layers | 2 |
+   | Material and thickness | FR-4, 1.6 mm |
+   | Copper | 1 oz |
+   | Finish | HASL lead-free |
+   | Solder mask and silkscreen | Any colour, silkscreen on both sides |
+
+4. Choose the assembly options: turnkey, and how many of the boards to assemble. Each board has 31 surface mount parts, all on the top, and 5 through-hole parts. One of those, SK1, fits on the bottom.
+5. Upload the three files, and paste in the assembly notes from [ROUTING.md](ROUTING.md#ordering-from-pcbway-turnkey-assembly). They matter: without them you could get the header on the wrong side.
+6. Submit it for review. PCBWay checks the files and prices the parts, so the full price comes later, and shipping and import tax may be extra. Do not accept a substitute for a part the notes say must not change.
+7. Before paying, check their preview against `schematic/sidpi-revd-top.png` and `schematic/sidpi-revd-bottom.png`. The notch in the left edge and the slot are meant to be there. Ask them to confirm which way round U2, U4, Q1, Q2, D1 and J2 go, and that J2 fits its pads.
+
+When the boards arrive, follow [ROUTING.md](ROUTING.md#setting-the-sid-type) **before fitting a SID**: set the jumpers for your chip, measure the supply voltages, and write the HAT ID. The wrong jumper setting can destroy an 8580.
+
+An earlier board, without these changes, is at https://oshpark.com/shared_projects/vRw7mWuD
 
 More to come soon!
