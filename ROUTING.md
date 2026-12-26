@@ -10,10 +10,10 @@ Two-layer, 65 x 56 mm, laid out to the Raspberry Pi HAT+ specification. It uses 
 ## What changed from the first Rev d draft
 
 * The 74HCT245 level shifters (U2, U3) are gone. The draft joined both sides of each shifter together. The Pi drives the SID directly at 3.3V, as Rev b does. R/W is tied to GND, so the SID never drives the bus.
-* A ferrite bead and capacitor (FB1, C8) filter the 12V supply before it reaches the SID.
+* A ferrite bead and capacitor (FB1, C8) filter the SID supply before it reaches the SID.
 * The audio jack is now surface mount.
 * An ID EEPROM (U2) on header pins 27 and 28 identifies the board to the Pi.
-* C1 and C2 are 470pF. R3 is 7.87k.
+* Jumpers JP2, JP3 and JP4 set the board up for a 6581 or an 8580.
 
 ## Ordering from PCBWay (turnkey assembly)
 
@@ -28,14 +28,26 @@ Board options: 2 layers, 65 x 56 mm, 1.6 mm thick, 1 oz copper. Assembly: turnke
 * U1: fit the 28-pin socket only, with its notch to the left. Do not supply a SID chip.
 * SK1: the 2x20 female header fits on the bottom of the board and is soldered on the top.
 * U2 is supplied blank. JP1 is two bare pads and stays open.
-* R2 and R3 set the 12V supply. Do not substitute other values.
+* R2, R3 and R7 set the SID supply. Do not substitute other values.
+* JP2, JP3 and JP4: fit the pin headers and leave them open. Supply the three jumper caps loose.
 * All surface mount parts are on the top. Positions are in mm from the bottom left corner of the board.
+
+## Setting the SID type
+
+Set the jumpers with the power off and before fitting the SID. The settings are also printed on the board.
+
+| SID | JP2 (voltage) | JP3 and JP4 (filter) | Supply | Filter capacitors |
+|---|---|---|---|---|
+| 6581 | on | off | 12V | 470pF |
+| 8580 | off | on | 9V | 22nF |
+
+**An 8580 can be damaged by 12V, so never fit one with JP2 on.** With no jumpers fitted the supply is 9V.
 
 ## Before fitting a SID
 
-Power the board with the socket empty and measure between SID pins 28 (+) and 14 (GND). It should read about 12V. Then check pin 25 for 5V. Only fit the SID if both are right.
+Power the board with the socket empty and measure between SID pins 28 (+) and 14 (GND). It should read about 12V for a 6581 (JP2 on), or 9V for an 8580 (JP2 off). Then check pin 25 for 5V. Only fit the SID if both are right.
 
-The supply is for a 6581. An 8580 needs 9V, and different filter capacitors, so do not fit one.
+R1, the 1k resistor on the audio output, must stay fitted: a 6581 can be destroyed without it.
 
 ## Writing the HAT ID
 
@@ -66,7 +78,7 @@ Use M2.5 spacers to match the header, about 11 mm with the standard one. To clea
 | A0-A4 | 8, 25, 23, 18, 14 | 24, 22, 16, 12, 8 | 9-13 |
 | D0-D7 | 11, 9, 10, 24, 22, 27, 17, 15 | 23, 21, 19, 18, 15, 13, 11, 10 | 15-22 |
 
-12V supply: 0.6V x (1 + 150k / 7.87k) = 12.04V.
+SID supply: 0.6V x (1 + 140k / 10k) = 9.0V. JP2 puts R7 (28k) across R3, which makes it 12.0V.
 
 ## If you change the board
 
