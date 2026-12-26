@@ -6,7 +6,7 @@
 #include "serialsid.h"
 #include "rpi.h"
 
-int main(int argc, char * argv[]) {
+int main(void) {
 
 	int i,j;
 	//if(argc != 3) return -1;

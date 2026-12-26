@@ -64,7 +64,7 @@ Two-layer PCB (65×56mm) with HAT-compliant dimensions. Route in this order for 
 - GPIO pins 10,11,13,15,18,19,21,23 → U2 → SID pins 15-22
 - **Route as matched pair or ribbon** if possible
 - Keep all 8 lines equal length (±5mm tolerance)
-- 74HCT245 direction pin (pin 1) must be tied to GND for RPi→SID direction
+- 74HCT245 direction pin (DIR, pin 1) must be tied to +3V3 for RPi→SID (A→B) direction. Tied to GND, it would drive 5V into the RPi
 - Add 33Ω series resistors near RPi side for signal integrity
 
 ---
@@ -183,9 +183,9 @@ Keep this loop area minimal (EMC)
 - Keep analog traces short
 
 ### Level Shifters (U2, U3):
-- Direction pins (pin 1) to +3V3 for enable
-- Pin 2 (DIR) to GND for RPi→SID direction
-- Pin 9 (OE) to +3V3 for always-enabled
+- DIR (pin 1) to +3V3 for RPi→SID (A→B) direction
+- /OE (pin 19) to GND for always-enabled
+- RPi signals on the A side (pins 2-9), SID signals on the B side (pins 18-11)
 
 ---
 
@@ -252,15 +252,15 @@ Add test pads for:
 ## Software Driver Notes (for reference)
 
 When writing RPi driver:
-1. Initialize GPIO4 as GPCLK (1MHz)
-2. Set data pins (GPIO 10,9,10,24,22,27,17,15) as outputs
-3. Set addr pins (GPIO 8,25,23,18,14) as outputs
+1. Initialize GPIO4 as GPCLK (985248Hz PAL or 1022727Hz NTSC)
+2. Set data pins D0-D7 (GPIO 11,9,10,24,22,27,17,15) as outputs
+3. Set addr pins A0-A4 (GPIO 8,25,23,18,14) as outputs
 4. Set /CS (GPIO3), RESET (GPIO2) as outputs
 5. Pull RESET low for 10+ clock cycles on init
-6. Assert /CS low, then write address + data
+6. Set address + data, then hold /CS low for at least one full clock cycle
 7. Deassert /CS after each transaction
 
 Register map (SID 6581):
-- $1D (29): A4 only = write to all 24 registers
+- $00-$18: the 25 writable registers
 - D0-D7: Data byte
 - R/W tied to GND = write-only mode

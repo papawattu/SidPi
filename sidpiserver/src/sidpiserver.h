@@ -1,14 +1,13 @@
-#include <linux/ioctl.h>
+#ifndef SIDPISERVER_H_
+#define SIDPISERVER_H_
 
 #define PORT "6581"  // the port users will be connecting to
 #define BACKLOG 10     // how many pending connections queue will hold
-#define DATA_READ_SIZE (65536 * 4 + 16384)
+#define HEADER_SIZE 4
+#define DATA_READ_SIZE (HEADER_SIZE + 65535)	// the largest possible packet
 #define DATA_WRITE_SIZE 260
 
 #define SID_PI				"SidPi"
-#define DEFAULT_LATENCY		500000
-#define DEFAULT_DELAY_MULTI	200
-#define DEFAULT_THRESHOLD	1
 
 #define	FLUSH				0
 #define	TRY_SET_SID_COUNT	1
@@ -39,24 +38,4 @@
 
 #define SID_NETWORK_PROTOCOL_VERSION	2
 
-#define SID_IOCTL_RESET     _IOW('S', 0, int)
-#define SID_IOCTL_FIFOSIZE  _IOR('S', 1, int)
-#define SID_IOCTL_FIFOFREE  _IOR('S', 2, int)
-#define SID_IOCTL_SIDTYPE   _IOR('S', 3, int)
-#define SID_IOCTL_CARDTYPE  _IOR('S', 4, int)
-#define SID_IOCTL_MUTE      _IOW('S', 5, int)
-#define SID_IOCTL_NOFILTER  _IOW('S', 6, int)
-#define SID_IOCTL_FLUSH     _IO ('S', 7)
-#define SID_IOCTL_DELAY     _IOW('S', 8, int)
-#define SID_IOCTL_READ      _IOWR('S', 9, int*)
-
-void handleWritePacket(int dataLength);
-void handleDelayPacket(int sidNumber, int cycles);
-void invalidCommandException(void *errMsg);
-void processReadBuffer(int len);
-void *sid_thread(void *ptr);
-void signal_callback_handler(int signum);
-void processReadBuffer(int len);
-void sigchld_handler(int s);
-void *get_in_addr(struct sockaddr *sa);
-
+#endif /* SIDPISERVER_H_ */

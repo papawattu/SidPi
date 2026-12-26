@@ -7,22 +7,38 @@ The GPIO connections and schematic can be found in the schematic folder which in
 
 Build instructions to follow as I'm trying to automate it all, however if you wish to know before that then feel free to contact me at papawattu@gmail.com.
 
-1) module -Raspberry Pi Kernel Module
+There are two ways to drive the SID, and only one can run at a time as they use the same pins: the kernel module for players running on the Pi, or sidpiserver for players on another machine.
 
-You'll need to have the RPi kernel source headers which match your kernel version and then create a softlink /lib/modules/<kernelversion>/build to the root of the kernel source.  
+Both support the Pi 1, 2, 3, 4, 5 and Zero, and detect the model themselves. Two settings need to match your setup:
 
-Perform a make in the kernel source dir to make the module.
+* The board: `b` for the original board and Rev b (the default), or `d` for Rev d.
+* The SID clock: `pal` for 50Hz tunes (985248Hz, the default) or `ntsc` for 60Hz tunes (1022727Hz). This sets both pitch and tempo.
 
-Then just do an insmod sidpi.ko and a dmesg to see if the driver has loaded.  You will also need to mknod /dev/sid0 c 248 0 to create the device.  At that point you should be able to use sidplay2 with the --hardsid parameter to play some rockin Sid tunes.
+The SID uses pins that are shared with I2C, SPI and, on Rev d, the serial port. Turn these off in raspi-config, including the serial login console.
 
-14/2/2016
-The Module is still very much under development is broken at the moment.
+1) module - Raspberry Pi Kernel Module
 
-2) sidpiserver - Network listener for ACID 64 - listens by default on port 6581
+Install the kernel headers which match your kernel version (raspberrypi-kernel-headers or linux-headers-rpi-*, depending on your OS version), then in the module dir
 
-To build the server in the sidpiserver src directory
+    make
+    sudo insmod sidpi.ko board=b clock=pal
 
-gcc -pthread -o sidpiserver sidpiserver.c sidpithread.c rpi.c fifo.c
+Check dmesg to see if the driver has loaded, or cat /proc/sidpi for its settings. It creates /dev/sid. If your player looks for /dev/sid0, link it with `sudo ln -s sid /dev/sid0`. At that point you should be able to use sidplay2 with the --hardsid parameter to play some rockin Sid tunes.
+
+2) sidpiserver - Network listener for ACID 64 - listens on port 6581
+
+In the sidpiserver dir
+
+    make
+    sudo ./sidpiserver -b b -c pal
+
+The client can switch between PAL and NTSC while connected. `make check` runs the tests, which do not need a Pi, and `./sidpiserver -n` prints SID writes instead of using the hardware.
+
+3) Timing
+
+On Pis with more than one core, both the module and sidpiserver play from the last core. For the steadiest timing keep everything else off it by adding `isolcpus=3` to the end of the line in /boot/firmware/cmdline.txt (/boot/cmdline.txt on older OS versions) and rebooting. This is for the 4 core models, and leaves 3 cores for everything else.
+
+sidpiserver also holds the CPU at full speed while it runs, and restores the previous setting when stopped with Ctrl-C or kill. For the module, run `echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor` yourself, which lasts until you reboot.
 
 To setup a proxy to forward the ACID64 traffic you can use (on Windows)..
 
@@ -31,11 +47,3 @@ netsh interface portproxy add v4tov4 listenport=6581 listenaddress=127.0.0.1 con
 You can order the PCB from here https://oshpark.com/shared_projects/vRw7mWuD
 
 More to come soon!
-
-UPDATE 14/2/16
-
-Changes to support Pi2 and some timing fixes.
-
-UPDATE 27/4/15
-
-The driver does not work with RP2 - Looking into this now
