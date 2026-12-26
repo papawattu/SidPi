@@ -51,12 +51,13 @@ struct sid_command {
 	u8 delay_high;
 };
 
-static char *board = "b";
+static char *board = "auto";
 static char *clock = "pal";
 static int speedfix = 0;
 
 static struct pi_hw hw;
 static const struct sid_pins *pins;
+static char board_rev;
 static unsigned int sid_hz;
 
 static DECLARE_WAIT_QUEUE_HEAD(queueReader);
@@ -97,7 +98,8 @@ static int queue_command(const struct sid_command *cmd)
 static int sid_proc_show(struct seq_file *m, void *v) {
 	seq_printf(m, "SIDPi module version %d by Jamie Nuttall\n", SIDPI_VERSION);
 	seq_printf(m, "Pi Type is : %s\n", hw.soc->name);
-	seq_printf(m, "Board : rev %s\n", board);
+	seq_printf(m, "Board : rev %c (%s)\n", board_rev,
+			strcmp(board, "auto") == 0 ? "automatic" : "set by board=");
 	seq_printf(m, "SID clock : %u Hz (%s)\n", sid_hz, clock);
 	seq_printf(m, "Speed fix is %s\n", (speedfix == 1 ? "On" : "Off"));
 	return 0;
@@ -263,6 +265,22 @@ static const struct file_operations fops = {
 	.unlocked_ioctl = sid_ioctl,
 };
 
+/* The Pi firmware puts the contents of the HAT ID EEPROM in /hat */
+static char __init detect_board(void)
+{
+	struct device_node *hat = of_find_node_by_path("/hat");
+	const char *product = NULL, *ver = NULL;
+	char rev;
+
+	if (hat) {
+		of_property_read_string(hat, "product", &product);
+		of_property_read_string(hat, "product_ver", &ver);
+	}
+	rev = sid_board_from_hat(product, ver);
+	of_node_put(hat);
+	return rev;
+}
+
 /*
  * This function is called when the module is loaded
  */
@@ -271,14 +289,19 @@ static int __init _sid_init_module(void)
 	struct device *device;
 	int retval, i;
 
-	if (strcmp(board, "b") == 0) {
-		pins = &sid_pins_b;
-	} else if (strcmp(board, "d") == 0) {
-		pins = &sid_pins_d;
+	if (strcmp(board, "auto") == 0) {
+		board_rev = detect_board();
+		if (!board_rev) {
+			printk(KERN_ERR SIDPILOG "Unknown SidPi revision in the HAT ID, set board=b or board=d\n");
+			return -ENODEV;
+		}
+	} else if (strcmp(board, "b") == 0 || strcmp(board, "d") == 0) {
+		board_rev = board[0];
 	} else {
-		printk(KERN_ERR SIDPILOG "board must be b or d\n");
+		printk(KERN_ERR SIDPILOG "board must be auto, b or d\n");
 		return -EINVAL;
 	}
+	pins = board_rev == 'd' ? &sid_pins_d : &sid_pins_b;
 	if (strcmp(clock, "pal") == 0) {
 		sid_hz = SID_CLOCK_PAL;
 	} else if (strcmp(clock, "ntsc") == 0) {
@@ -350,8 +373,8 @@ static int __init _sid_init_module(void)
 	if (!proc_create(PROC_FS_NAME, 0, NULL, &sid_proc_fops))
 		printk(KERN_WARNING SIDPILOG "Failed to create /proc/" PROC_FS_NAME "\n");
 
-	printk(KERN_INFO SIDPILOG "Module version %d by Jamie Nuttall, %s, board rev %s, %s clock\n",
-			SIDPI_VERSION, hw.soc->name, board, clock);
+	printk(KERN_INFO SIDPILOG "Module version %d by Jamie Nuttall, %s, board rev %c, %s clock\n",
+			SIDPI_VERSION, hw.soc->name, board_rev, clock);
 	return 0;
 
 destroy_class:
@@ -390,7 +413,7 @@ MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Jamie Nuttall");
 MODULE_DESCRIPTION("A MOS 6581 SID driver module using the hardsid protocol.");
 module_param(board, charp, 0444);
-MODULE_PARM_DESC(board, "Board revision: b (default, also the original board) or d");
+MODULE_PARM_DESC(board, "Board revision: auto (default, from the HAT ID, else b), b (also the original board) or d");
 module_param(clock, charp, 0444);
 MODULE_PARM_DESC(clock, "SID clock: pal (50Hz, default) or ntsc (60Hz)");
 module_param(speedfix, int, 0444);

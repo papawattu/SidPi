@@ -9,9 +9,9 @@ Build instructions to follow as I'm trying to automate it all, however if you wi
 
 There are two ways to drive the SID, and only one can run at a time as they use the same pins: the kernel module for players running on the Pi, or sidpiserver for players on another machine.
 
-Both support the Pi 1, 2, 3, 4, 5 and Zero, and detect the model themselves. Two settings need to match your setup:
+Both support the Pi 1, 2, 3, 4, 5 and Zero, and detect the model themselves. There are two settings:
 
-* The board: `b` for the original board and Rev b (the default), or `d` for Rev d.
+* The board: `b` for the original board and Rev b, or `d` for Rev d. You can leave this out: a Rev d with its HAT ID written (see ROUTING.md) is detected, and anything else is taken as `b`. Set it for a Rev d without an ID.
 * The SID clock: `pal` for 50Hz tunes (985248Hz, the default) or `ntsc` for 60Hz tunes (1022727Hz). This sets both pitch and tempo.
 
 The SID uses pins that are shared with I2C, SPI and, on Rev d, the serial port. Turn these off in raspi-config, including the serial login console.
@@ -21,18 +21,18 @@ The SID uses pins that are shared with I2C, SPI and, on Rev d, the serial port. 
 Install the kernel headers which match your kernel version (raspberrypi-kernel-headers or linux-headers-rpi-*, depending on your OS version), then in the module dir
 
     make
-    sudo insmod sidpi.ko board=b clock=pal
+    sudo insmod sidpi.ko clock=pal
 
-Check dmesg to see if the driver has loaded, or cat /proc/sidpi for its settings. It creates /dev/sid. If your player looks for /dev/sid0, link it with `sudo ln -s sid /dev/sid0`. At that point you should be able to use sidplay2 with the --hardsid parameter to play some rockin Sid tunes.
+Add `board=b` or `board=d` to choose the board yourself. Check dmesg to see if the driver has loaded, or cat /proc/sidpi for its settings. It creates /dev/sid. If your player looks for /dev/sid0, link it with `sudo ln -s sid /dev/sid0`. At that point you should be able to use sidplay2 with the --hardsid parameter to play some rockin Sid tunes.
 
 2) sidpiserver - Network listener for ACID 64 - listens on port 6581
 
 In the sidpiserver dir
 
     make
-    sudo ./sidpiserver -b b -c pal
+    sudo ./sidpiserver -c pal
 
-The client can switch between PAL and NTSC while connected. `make check` runs the tests, which do not need a Pi, and `./sidpiserver -n` prints SID writes instead of using the hardware.
+Add `-b b` or `-b d` to choose the board yourself. The client can switch between PAL and NTSC while connected. `make check` runs the tests, which do not need a Pi, and `./sidpiserver -n` prints SID writes instead of using the hardware.
 
 3) Timing
 

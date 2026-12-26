@@ -14,6 +14,9 @@
 #define PIHW_H_
 
 #include "pihw_clocks.h"
+#ifndef __KERNEL__
+#include <string.h>
+#endif
 
 #define PIHW_CLK_PIN	4	/* GPCLK0, wired to the SID clock on all boards */
 #define PIHW_NO_PIN	-1
@@ -172,6 +175,34 @@ static const struct sid_pins sid_pins_b =
 	{ {11, 9, 10, 22, 27, 17, 3, 2}, {23, 24, 25, 8, 7}, 18, PIHW_NO_PIN };
 static const struct sid_pins sid_pins_d =
 	{ {11, 9, 10, 24, 22, 27, 17, 15}, {8, 25, 23, 18, 14}, 3, 2 };
+
+#define SID_HAT_PRODUCT	"SidPi"
+#define SID_HAT_VER_D	0x000d
+
+/* The board revision, from the product and product_ver that the Pi firmware
+ * read from the HAT ID EEPROM (see hat/sidpi_eeprom.txt), NULL if missing.
+ * Boards before Rev d have no EEPROM, so without a SidPi ID it is 'b'.
+ * Returns 0 for a SidPi of unknown revision. */
+static inline char sid_board_from_hat(const char *product, const char *ver)
+{
+	unsigned int v = 0;
+
+	if (!product || strcmp(product, SID_HAT_PRODUCT) != 0)
+		return 'b';
+	if (!ver || ver[0] != '0' || (ver[1] != 'x' && ver[1] != 'X') || !ver[2])
+		return 0;
+	for (ver += 2; *ver; ver++) {
+		if (v > 0xfff)
+			return 0;	/* versions are 16 bits */
+		if (*ver >= '0' && *ver <= '9')
+			v = v * 16 + (*ver - '0');
+		else if ((*ver | 0x20) >= 'a' && (*ver | 0x20) <= 'f')
+			v = v * 16 + ((*ver | 0x20) - 'a' + 10);
+		else
+			return 0;
+	}
+	return v == SID_HAT_VER_D ? 'd' : 0;
+}
 
 static inline unsigned int sid_bus_bits(const struct sid_pins *pins, int reg, int val)
 {

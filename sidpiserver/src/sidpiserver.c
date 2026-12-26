@@ -15,6 +15,7 @@
 #include <signal.h>
 
 #include "sidpiserver.h"
+#include "rpi.h"
 #include "sidrunnerthread.h"
 #include "../../common/pihw_clocks.h"
 
@@ -215,7 +216,7 @@ static void serveClient(int fd) {
 
 static void usage(const char *name) {
 	fprintf(stderr, "Usage: %s [-b b|d] [-c pal|ntsc] [-n]\n"
-			"  -b  board revision: b (default, also the original board) or d\n"
+			"  -b  board revision: b (also the original board) or d. Default: from the HAT ID, else b\n"
 			"  -c  SID clock until the client chooses one: pal (50Hz, default) or ntsc (60Hz)\n"
 			"  -n  dry run: print SID writes instead of using the hardware\n", name);
 }
@@ -228,7 +229,7 @@ int main(int argc, char *argv[]) {
 	int yes = 1;
 	char s[INET6_ADDRSTRLEN];
 	int rv, opt, dryRun = 0;
-	char board = 'b';
+	char board = 0;
 	int clock = SID_CLOCK_PAL;
 
 	while ((opt = getopt(argc, argv, "b:c:n")) != -1) {
@@ -242,6 +243,14 @@ int main(int argc, char *argv[]) {
 			clock = SID_CLOCK_NTSC;
 		} else {
 			usage(argv[0]);
+			return 1;
+		}
+	}
+
+	if (board == 0) {
+		board = rpi_detect_board(RPI_HAT_DIR);
+		if (board == 0) {
+			fprintf(stderr, "Unknown SidPi revision in the HAT ID, use -b b or -b d\n");
 			return 1;
 		}
 	}

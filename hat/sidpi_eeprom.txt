@@ -1,4 +1,5 @@
 # SidPi Rev d HAT+ ID. Build with: eepmake sidpi_eeprom.txt sidpi.eep
+# The driver and sidpiserver detect the board from product and product_ver, see common/pihw.h
 product_uuid 67027c8e-2253-408a-8e47-6909173400a6
 product_id 0x0001
 product_ver 0x000d

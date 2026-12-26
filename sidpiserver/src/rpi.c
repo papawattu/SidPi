@@ -42,6 +42,29 @@ static const struct pi_soc *detect_soc(void) {
 	return NULL;
 }
 
+// Returns buf, or NULL if there is no such property
+static const char *read_property(const char *dir, const char *name, char *buf, size_t size) {
+	char path[256];
+	size_t len;
+	FILE *f;
+
+	snprintf(path, sizeof path, "%s/%s", dir, name);
+	f = fopen(path, "rb");
+	if (f == NULL)
+		return NULL;
+	len = fread(buf, 1, size - 1, f);
+	fclose(f);
+	buf[len] = 0;
+	return buf;
+}
+
+char rpi_detect_board(const char *hatDir) {
+	char product[256], ver[32];
+
+	return sid_board_from_hat(read_property(hatDir, "product", product, sizeof product),
+			read_property(hatDir, "product_ver", ver, sizeof ver));
+}
+
 static unsigned char *map(int fd, unsigned long long phys, unsigned int size) {
 	unsigned int extra = phys % sysconf(_SC_PAGESIZE);
 	void *p = mmap(NULL, size + extra, PROT_READ | PROT_WRITE, MAP_SHARED, fd, (off_t) (phys - extra));

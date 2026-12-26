@@ -20,6 +20,12 @@ void spin_us(int us);
 #define PIHW_DIV64(a, b)	((a) / (b))
 #include "../../common/pihw.h"
 
+#define RPI_HAT_DIR "/proc/device-tree/hat"
+
+/* The board revision from the HAT ID in this directory: 'b', 'd', or 0 for a
+ * SidPi of unknown revision. Without a SidPi ID it is 'b'. */
+char rpi_detect_board(const char *hatDir);
+
 /* Detect the Pi model and map its registers. Returns 0, or -1 on failure. */
 int rpi_open(struct pi_hw *hw);
 

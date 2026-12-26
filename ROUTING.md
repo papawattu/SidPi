@@ -47,6 +47,8 @@ U2 arrives blank, and the board is not a HAT+ until it is written. Do this once 
 4. `sudo ./eepflash.sh -w -t=24c32 -d=9 -a=50 -f=sidpi.eep`
 5. Separate the JP1 pads and reboot. `cat /proc/device-tree/hat/product` should print `SidPi`.
 
+The SidPi driver and server then select Rev d by themselves. Until the ID is written, use `board=d` or `-b d`.
+
 The ID names a device tree overlay, `papawattu-sidpi`, which has not been written yet. The SidPi module does not need it.
 
 ## Fitting it to a Pi
