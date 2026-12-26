@@ -989,7 +989,7 @@
 <pin name="GND@14" x="30.48" y="0" length="middle" direction="nc" rot="R180"/>
 <pin name="GPIO_GEN3" x="-30.48" y="-2.54" length="middle"/>
 <pin name="GPIO_GEN4" x="30.48" y="-2.54" length="middle" rot="R180"/>
-<pin name="+3V3@17" x="-30.48" y="-5.08" length="middle" direction="nc"/>
+<pin name="+3V3@17" x="-30.48" y="-5.08" length="middle" direction="pwr"/>
 <pin name="GPIO_GEN5" x="30.48" y="-5.08" length="middle" rot="R180"/>
 <pin name="SPI_MOSI" x="-30.48" y="-7.62" length="middle"/>
 <pin name="GND@20" x="30.48" y="-7.62" length="middle" direction="nc" rot="R180"/>
@@ -1000,11 +1000,11 @@
 <pin name="GND@25" x="-30.48" y="-15.24" length="middle" direction="nc"/>
 <pin name="!SPI_CE1" x="30.48" y="-15.24" length="middle" function="dot" rot="R180"/>
 <wire x1="-25.4" y1="17.78" x2="25.4" y2="17.78" width="0.254" layer="94"/>
-<wire x1="25.4" y1="17.78" x2="25.4" y2="-17.78" width="0.254" layer="94"/>
-<wire x1="25.4" y1="-17.78" x2="-25.4" y2="-17.78" width="0.254" layer="94"/>
-<wire x1="-25.4" y1="-17.78" x2="-25.4" y2="17.78" width="0.254" layer="94"/>
+<wire x1="25.4" y1="17.78" x2="25.4" y2="-25.4" width="0.254" layer="94"/>
+<wire x1="25.4" y1="-25.4" x2="-25.4" y2="-25.4" width="0.254" layer="94"/>
+<wire x1="-25.4" y1="-25.4" x2="-25.4" y2="17.78" width="0.254" layer="94"/>
 <text x="-25.4" y="18.542" size="1.778" layer="95">&gt;NAME</text>
-<text x="-25.4" y="-20.32" size="1.778" layer="97">&gt;VALUE</text>
+<text x="-25.4" y="-27.94" size="1.778" layer="97">&gt;VALUE</text>
 <text x="-10.16" y="11.938" size="1.016" layer="94">GPIO0 [2]</text>
 <text x="-10.16" y="9.398" size="1.016" layer="94">GPIO1 [3]</text>
 <text x="-10.16" y="6.858" size="1.016" layer="94">GPIO4</text>
@@ -1037,7 +1037,7 @@
 <text x="-6.858" y="16.256" size="0.8128" layer="94">BCM GPIO Rev1 [Rev2]</text>
 <text x="-17.272" y="11.938" size="1.524" layer="97">[1]</text>
 <text x="-17.272" y="9.398" size="1.524" layer="97">[1]</text>
-</symbol>
+<pin name="ID_SD" x="-30.48" y="-17.78" length="middle"/><pin name="ID_SC" x="30.48" y="-17.78" length="middle" rot="R180"/><pin name="GND@30" x="30.48" y="-20.32" length="middle" rot="R180"/><pin name="GND@34" x="30.48" y="-22.86" length="middle" rot="R180"/><pin name="GND@39" x="-30.48" y="-20.32" length="middle"/></symbol>
 </symbols>
 <devicesets>
 <deviceset name="PI-" prefix="SK">
@@ -1046,138 +1046,6 @@
 <gate name="G$1" symbol="GPIO" x="0" y="0"/>
 </gates>
 <devices>
-<device name="GPIO-PTH" package="GPIO-CONNECTOR">
-<connects>
-<connect gate="G$1" pin="!SPI_CE0" pad="24"/>
-<connect gate="G$1" pin="!SPI_CE1" pad="26"/>
-<connect gate="G$1" pin="+3V3@1" pad="1"/>
-<connect gate="G$1" pin="+3V3@17" pad="17"/>
-<connect gate="G$1" pin="+5V0@2" pad="2"/>
-<connect gate="G$1" pin="+5V0@4" pad="4"/>
-<connect gate="G$1" pin="GND@14" pad="14"/>
-<connect gate="G$1" pin="GND@20" pad="20"/>
-<connect gate="G$1" pin="GND@25" pad="25"/>
-<connect gate="G$1" pin="GND@6" pad="6"/>
-<connect gate="G$1" pin="GND@9" pad="9"/>
-<connect gate="G$1" pin="GPIO_GCLK" pad="7"/>
-<connect gate="G$1" pin="GPIO_GEN0" pad="11"/>
-<connect gate="G$1" pin="GPIO_GEN1" pad="12"/>
-<connect gate="G$1" pin="GPIO_GEN2" pad="13"/>
-<connect gate="G$1" pin="GPIO_GEN3" pad="15"/>
-<connect gate="G$1" pin="GPIO_GEN4" pad="16"/>
-<connect gate="G$1" pin="GPIO_GEN5" pad="18"/>
-<connect gate="G$1" pin="GPIO_GEN6" pad="22"/>
-<connect gate="G$1" pin="RXD0" pad="10"/>
-<connect gate="G$1" pin="SCL0" pad="5"/>
-<connect gate="G$1" pin="SDA0" pad="3"/>
-<connect gate="G$1" pin="SPI_MISO" pad="21"/>
-<connect gate="G$1" pin="SPI_MOSI" pad="19"/>
-<connect gate="G$1" pin="SPI_SCLK" pad="23"/>
-<connect gate="G$1" pin="TXD0" pad="8"/>
-</connects>
-<technologies>
-<technology name=""/>
-</technologies>
-</device>
-<device name="BOARD" package="RASPBERRY-PI">
-<connects>
-<connect gate="G$1" pin="!SPI_CE0" pad="P1-24"/>
-<connect gate="G$1" pin="!SPI_CE1" pad="P1-26"/>
-<connect gate="G$1" pin="+3V3@1" pad="P1-1"/>
-<connect gate="G$1" pin="+3V3@17" pad="P1-17"/>
-<connect gate="G$1" pin="+5V0@2" pad="P1-2"/>
-<connect gate="G$1" pin="+5V0@4" pad="P1-4"/>
-<connect gate="G$1" pin="GND@14" pad="P1-14"/>
-<connect gate="G$1" pin="GND@20" pad="P1-20"/>
-<connect gate="G$1" pin="GND@25" pad="P1-25"/>
-<connect gate="G$1" pin="GND@6" pad="P1-6"/>
-<connect gate="G$1" pin="GND@9" pad="P1-9"/>
-<connect gate="G$1" pin="GPIO_GCLK" pad="P1-7"/>
-<connect gate="G$1" pin="GPIO_GEN0" pad="P1-11"/>
-<connect gate="G$1" pin="GPIO_GEN1" pad="P1-12"/>
-<connect gate="G$1" pin="GPIO_GEN2" pad="P1-13"/>
-<connect gate="G$1" pin="GPIO_GEN3" pad="P1-15"/>
-<connect gate="G$1" pin="GPIO_GEN4" pad="P1-16"/>
-<connect gate="G$1" pin="GPIO_GEN5" pad="P1-18"/>
-<connect gate="G$1" pin="GPIO_GEN6" pad="P1-22"/>
-<connect gate="G$1" pin="RXD0" pad="P1-10"/>
-<connect gate="G$1" pin="SCL0" pad="P1-5"/>
-<connect gate="G$1" pin="SDA0" pad="P1-3"/>
-<connect gate="G$1" pin="SPI_MISO" pad="P1-21"/>
-<connect gate="G$1" pin="SPI_MOSI" pad="P1-19"/>
-<connect gate="G$1" pin="SPI_SCLK" pad="P1-23"/>
-<connect gate="G$1" pin="TXD0" pad="P1-8"/>
-</connects>
-<technologies>
-<technology name=""/>
-</technologies>
-</device>
-<device name="GPIO-SMT" package="GPIO-CONNECTOR-SMT">
-<connects>
-<connect gate="G$1" pin="!SPI_CE0" pad="24"/>
-<connect gate="G$1" pin="!SPI_CE1" pad="26"/>
-<connect gate="G$1" pin="+3V3@1" pad="1"/>
-<connect gate="G$1" pin="+3V3@17" pad="17"/>
-<connect gate="G$1" pin="+5V0@2" pad="2"/>
-<connect gate="G$1" pin="+5V0@4" pad="4"/>
-<connect gate="G$1" pin="GND@14" pad="14"/>
-<connect gate="G$1" pin="GND@20" pad="20"/>
-<connect gate="G$1" pin="GND@25" pad="25"/>
-<connect gate="G$1" pin="GND@6" pad="6"/>
-<connect gate="G$1" pin="GND@9" pad="9"/>
-<connect gate="G$1" pin="GPIO_GCLK" pad="7"/>
-<connect gate="G$1" pin="GPIO_GEN0" pad="11"/>
-<connect gate="G$1" pin="GPIO_GEN1" pad="12"/>
-<connect gate="G$1" pin="GPIO_GEN2" pad="13"/>
-<connect gate="G$1" pin="GPIO_GEN3" pad="15"/>
-<connect gate="G$1" pin="GPIO_GEN4" pad="16"/>
-<connect gate="G$1" pin="GPIO_GEN5" pad="18"/>
-<connect gate="G$1" pin="GPIO_GEN6" pad="22"/>
-<connect gate="G$1" pin="RXD0" pad="10"/>
-<connect gate="G$1" pin="SCL0" pad="5"/>
-<connect gate="G$1" pin="SDA0" pad="3"/>
-<connect gate="G$1" pin="SPI_MISO" pad="21"/>
-<connect gate="G$1" pin="SPI_MOSI" pad="19"/>
-<connect gate="G$1" pin="SPI_SCLK" pad="23"/>
-<connect gate="G$1" pin="TXD0" pad="8"/>
-</connects>
-<technologies>
-<technology name=""/>
-</technologies>
-</device>
-<device name="GPIO-SMTR" package="GPIO-CONNECTOR-SMT-REV">
-<connects>
-<connect gate="G$1" pin="!SPI_CE0" pad="24"/>
-<connect gate="G$1" pin="!SPI_CE1" pad="26"/>
-<connect gate="G$1" pin="+3V3@1" pad="1"/>
-<connect gate="G$1" pin="+3V3@17" pad="17"/>
-<connect gate="G$1" pin="+5V0@2" pad="2"/>
-<connect gate="G$1" pin="+5V0@4" pad="4"/>
-<connect gate="G$1" pin="GND@14" pad="14"/>
-<connect gate="G$1" pin="GND@20" pad="20"/>
-<connect gate="G$1" pin="GND@25" pad="25"/>
-<connect gate="G$1" pin="GND@6" pad="6"/>
-<connect gate="G$1" pin="GND@9" pad="9"/>
-<connect gate="G$1" pin="GPIO_GCLK" pad="7"/>
-<connect gate="G$1" pin="GPIO_GEN0" pad="11"/>
-<connect gate="G$1" pin="GPIO_GEN1" pad="12"/>
-<connect gate="G$1" pin="GPIO_GEN2" pad="13"/>
-<connect gate="G$1" pin="GPIO_GEN3" pad="15"/>
-<connect gate="G$1" pin="GPIO_GEN4" pad="16"/>
-<connect gate="G$1" pin="GPIO_GEN5" pad="18"/>
-<connect gate="G$1" pin="GPIO_GEN6" pad="22"/>
-<connect gate="G$1" pin="RXD0" pad="10"/>
-<connect gate="G$1" pin="SCL0" pad="5"/>
-<connect gate="G$1" pin="SDA0" pad="3"/>
-<connect gate="G$1" pin="SPI_MISO" pad="21"/>
-<connect gate="G$1" pin="SPI_MOSI" pad="19"/>
-<connect gate="G$1" pin="SPI_SCLK" pad="23"/>
-<connect gate="G$1" pin="TXD0" pad="8"/>
-</connects>
-<technologies>
-<technology name=""/>
-</technologies>
-</device>
 <device name="GPIO40-PTH" package="GPIO-CONNECTOR-40">
 <connects>
 <connect gate="G$1" pin="!SPI_CE0" pad="24"/>
@@ -1206,7 +1074,7 @@
 <connect gate="G$1" pin="SPI_MOSI" pad="19"/>
 <connect gate="G$1" pin="SPI_SCLK" pad="23"/>
 <connect gate="G$1" pin="TXD0" pad="8"/>
-</connects>
+<connect gate="G$1" pin="ID_SD" pad="27"/><connect gate="G$1" pin="ID_SC" pad="28"/><connect gate="G$1" pin="GND@30" pad="30"/><connect gate="G$1" pin="GND@34" pad="34"/><connect gate="G$1" pin="GND@39" pad="39"/></connects>
 <technologies>
 <technology name=""/>
 </technologies>
@@ -9891,7 +9759,7 @@ Standard 0603 ceramic capacitor, and 0.1" leaded capacitor.</description>
 </deviceset>
 </devicesets>
 </library>
-</libraries>
+<library name="SidPi"><packages><package name="SO8"><description>SOIC-8, 3.9 x 4.9 mm</description><smd name="1" x="-2.475" y="1.905" dx="1.95" dy="0.6" layer="1"/><smd name="8" x="2.475" y="1.905" dx="1.95" dy="0.6" layer="1"/><smd name="2" x="-2.475" y="0.635" dx="1.95" dy="0.6" layer="1"/><smd name="7" x="2.475" y="0.635" dx="1.95" dy="0.6" layer="1"/><smd name="3" x="-2.475" y="-0.635" dx="1.95" dy="0.6" layer="1"/><smd name="6" x="2.475" y="-0.635" dx="1.95" dy="0.6" layer="1"/><smd name="4" x="-2.475" y="-1.905" dx="1.95" dy="0.6" layer="1"/><smd name="5" x="2.475" y="-1.905" dx="1.95" dy="0.6" layer="1"/><wire x1="-1.9" y1="2.5" x2="1.9" y2="2.5" width="0.15" layer="21"/><wire x1="-1.9" y1="-2.5" x2="1.9" y2="-2.5" width="0.15" layer="21"/><text x="-1.5" y="3" size="1" layer="25">&gt;NAME</text></package><package name="JUMPER-OPEN"><description>Open solder jumper: two bare pads, no part fitted</description><smd name="1" x="-0.8" y="0" dx="1.1" dy="1.5" layer="1" cream="no"/><smd name="2" x="0.8" y="0" dx="1.1" dy="1.5" layer="1" cream="no"/><text x="-1.5" y="1.2" size="1" layer="25">&gt;NAME</text></package></packages><symbols><symbol name="EEPROM"><wire x1="-7.62" y1="7.62" x2="7.62" y2="7.62" width="0.254" layer="94"/><wire x1="7.62" y1="7.62" x2="7.62" y2="-7.62" width="0.254" layer="94"/><wire x1="7.62" y1="-7.62" x2="-7.62" y2="-7.62" width="0.254" layer="94"/><wire x1="-7.62" y1="-7.62" x2="-7.62" y2="7.62" width="0.254" layer="94"/><text x="-7.62" y="8.89" size="1.778" layer="95">&gt;NAME</text><text x="-7.62" y="-10.16" size="1.778" layer="96">&gt;VALUE</text><pin name="A0" x="-12.7" y="3.81" length="middle"/><pin name="VCC" x="12.7" y="3.81" length="middle" rot="R180"/><pin name="A1" x="-12.7" y="1.27" length="middle"/><pin name="WP" x="12.7" y="1.27" length="middle" rot="R180"/><pin name="A2" x="-12.7" y="-1.27" length="middle"/><pin name="SCL" x="12.7" y="-1.27" length="middle" rot="R180"/><pin name="VSS" x="-12.7" y="-3.81" length="middle"/><pin name="SDA" x="12.7" y="-3.81" length="middle" rot="R180"/></symbol><symbol name="JUMPER"><wire x1="-1.27" y1="1.27" x2="-1.27" y2="-1.27" width="0.4064" layer="94"/><wire x1="1.27" y1="1.27" x2="1.27" y2="-1.27" width="0.4064" layer="94"/><text x="-2.54" y="2.54" size="1.778" layer="95">&gt;NAME</text><pin name="1" x="-5.08" y="0" visible="pad" length="short"/><pin name="2" x="5.08" y="0" visible="pad" length="short" rot="R180"/></symbol></symbols><devicesets><deviceset name="CAT24C32" prefix="U"><gates><gate name="G$1" symbol="EEPROM" x="0" y="0"/></gates><devices><device name="" package="SO8"><connects><connect gate="G$1" pin="A0" pad="1"/><connect gate="G$1" pin="A1" pad="2"/><connect gate="G$1" pin="A2" pad="3"/><connect gate="G$1" pin="VSS" pad="4"/><connect gate="G$1" pin="SDA" pad="5"/><connect gate="G$1" pin="SCL" pad="6"/><connect gate="G$1" pin="WP" pad="7"/><connect gate="G$1" pin="VCC" pad="8"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset><deviceset name="JUMPER-OPEN" prefix="JP"><gates><gate name="G$1" symbol="JUMPER" x="0" y="0"/></gates><devices><device name="" package="JUMPER-OPEN"><connects><connect gate="G$1" pin="1" pad="1"/><connect gate="G$1" pin="2" pad="2"/></connects><technologies><technology name=""/></technologies></device></devices></deviceset></devicesets></library></libraries>
 <attributes>
 </attributes>
 <variantdefs>
@@ -9954,7 +9822,7 @@ Standard 0603 ceramic capacitor, and 0.1" leaded capacitor.</description>
 <part name="R2" library="adafruit" deviceset="R-US_" device="R0805" value="150K"/>
 <part name="R3" library="adafruit" deviceset="R-US_" device="R0805" value="7.87K"/>
 <part name="J2" library="SparkFun-Connectors" deviceset="AUDIO-JACK2" device="SMT" value="SJ-3523-SMT-TR"/>
-<part name="FB1" library="adafruit" deviceset="R-US_" device="R0805" value="600R BEAD"/><part name="C8" library="SparkFun-Capacitors" deviceset="CAP" device="0805" value="22µF"/><part name="GND21" library="supply1" deviceset="GND" device=""/></parts>
+<part name="FB1" library="adafruit" deviceset="R-US_" device="R0805" value="600R BEAD"/><part name="C8" library="SparkFun-Capacitors" deviceset="CAP" device="0805" value="22µF"/><part name="GND21" library="supply1" deviceset="GND" device=""/><part name="U2" library="SidPi" deviceset="CAT24C32" device="" value="CAT24C32WI-GT3"/><part name="R4" library="adafruit" deviceset="R-US_" device="R0805" value="3.9K"/><part name="R5" library="adafruit" deviceset="R-US_" device="R0805" value="3.9K"/><part name="R6" library="adafruit" deviceset="R-US_" device="R0805" value="1K"/><part name="JP1" library="SidPi" deviceset="JUMPER-OPEN" device="" value=""/><part name="C9" library="SparkFun-Capacitors" deviceset="CAP" device="0805" value="100nF"/></parts>
 <sheets>
 <sheet>
 <plain>
@@ -10002,7 +9870,7 @@ Standard 0603 ceramic capacitor, and 0.1" leaded capacitor.</description>
 <instance part="R2" gate="G$1" x="-127" y="147.32" rot="R90"/>
 <instance part="R3" gate="G$1" x="-127" y="137.16" rot="R90"/>
 <instance part="J2" gate="G$1" x="-60.96" y="203.2" rot="R180"/>
-<instance part="FB1" gate="G$1" x="35.56" y="160.02"/><instance part="C8" gate="G$1" x="66.04" y="154.94"/><instance part="GND21" gate="1" x="66.04" y="147.32"/></instances>
+<instance part="FB1" gate="G$1" x="35.56" y="160.02"/><instance part="C8" gate="G$1" x="66.04" y="154.94"/><instance part="GND21" gate="1" x="66.04" y="147.32"/><instance part="U2" gate="G$1" x="-215.9" y="111.76"/><instance part="R4" gate="G$1" x="-160.02" y="119.38"/><instance part="R5" gate="G$1" x="-160.02" y="111.76"/><instance part="R6" gate="G$1" x="-160.02" y="104.14"/><instance part="JP1" gate="G$1" x="-119.38" y="111.76"/><instance part="C9" gate="G$1" x="-83.82" y="111.76"/></instances>
 <busses>
 </busses>
 <nets>
@@ -10113,7 +9981,7 @@ Standard 0603 ceramic capacitor, and 0.1" leaded capacitor.</description>
 <pinref part="GND17" gate="1" pin="GND"/>
 <wire x1="-119.38" y1="154.94" x2="-119.38" y2="152.4" width="0.1524" layer="91"/>
 </segment>
-<segment><pinref part="C8" gate="G$1" pin="2"/><pinref part="GND21" gate="1" pin="GND"/><wire x1="66.04" y1="152.4" x2="66.04" y2="149.86" width="0.1524" layer="91"/></segment></net>
+<segment><pinref part="C8" gate="G$1" pin="2"/><pinref part="GND21" gate="1" pin="GND"/><wire x1="66.04" y1="152.4" x2="66.04" y2="149.86" width="0.1524" layer="91"/></segment><segment><pinref part="U2" gate="G$1" pin="A0"/><wire x1="-228.6" y1="115.57" x2="-236.22" y2="115.57" width="0.1524" layer="91"/><label x="-236.22" y="115.57" size="1.27" layer="95"/></segment><segment><pinref part="U2" gate="G$1" pin="A1"/><wire x1="-228.6" y1="113.03" x2="-236.22" y2="113.03" width="0.1524" layer="91"/><label x="-236.22" y="113.03" size="1.27" layer="95"/></segment><segment><pinref part="U2" gate="G$1" pin="A2"/><wire x1="-228.6" y1="110.49" x2="-236.22" y2="110.49" width="0.1524" layer="91"/><label x="-236.22" y="110.49" size="1.27" layer="95"/></segment><segment><pinref part="U2" gate="G$1" pin="VSS"/><wire x1="-228.6" y1="107.95" x2="-236.22" y2="107.95" width="0.1524" layer="91"/><label x="-236.22" y="107.95" size="1.27" layer="95"/></segment><segment><pinref part="JP1" gate="G$1" pin="2"/><wire x1="-114.3" y1="111.76" x2="-106.68" y2="111.76" width="0.1524" layer="91"/><label x="-111.63" y="111.76" size="1.27" layer="95"/></segment><segment><pinref part="C9" gate="G$1" pin="2"/><wire x1="-83.82" y1="109.22" x2="-83.82" y2="104.14" width="0.1524" layer="91"/><label x="-83.82" y="104.14" size="1.27" layer="95"/></segment><segment><pinref part="SK1" gate="G$1" pin="GND@30"/><wire x1="-233.68" y1="213.36" x2="-243.84" y2="213.36" width="0.1524" layer="91"/><label x="-243.84" y="213.36" size="1.27" layer="95"/></segment><segment><pinref part="SK1" gate="G$1" pin="GND@34"/><wire x1="-233.68" y1="215.9" x2="-243.84" y2="215.9" width="0.1524" layer="91"/><label x="-243.84" y="215.9" size="1.27" layer="95"/></segment><segment><pinref part="SK1" gate="G$1" pin="GND@39"/><wire x1="-172.72" y1="213.36" x2="-165.1" y2="213.36" width="0.1524" layer="91"/><label x="-170.05" y="213.36" size="1.27" layer="95"/></segment></net>
 <net name="CS" class="0">
 <segment><pinref part="SK1" gate="G$1" pin="SCL0"/><wire x1="-172.72" y1="182.88" x2="-165.1" y2="182.88" width="0.1524" layer="91"/><label x="-170.18" y="182.88" size="1.27" layer="95"/></segment><segment><pinref part="U1" gate="G$1" pin="#CS"/><wire x1="-142.24" y1="233.68" x2="-152.4" y2="233.68" width="0.1524" layer="91"/><label x="-152.4" y="233.68" size="1.27" layer="95"/></segment></net>
 <net name="A3" class="0">
@@ -10212,7 +10080,7 @@ Standard 0603 ceramic capacitor, and 0.1" leaded capacitor.</description>
 </net>
 <net name="FB" class="0">
 <segment><pinref part="U4" gate="G1" pin="FB"/><wire x1="-142.24" y1="154.94" x2="-134.62" y2="154.94" width="0.1524" layer="91"/><label x="-139.7" y="154.94" size="1.27" layer="95"/></segment><segment><pinref part="R2" gate="G$1" pin="1"/><pinref part="R3" gate="G$1" pin="2"/><wire x1="-127" y1="142.24" x2="-119.38" y2="142.24" width="0.1524" layer="91"/><label x="-124.46" y="142.24" size="1.27" layer="95"/></segment></net>
-<net name="VBOOST" class="1"><segment><pinref part="D1" gate="G1" pin="C"/><pinref part="R2" gate="G$1" pin="2"/><wire x1="-134.62" y1="172.72" x2="-129.54" y2="172.72" width="0.1524" layer="91"/><wire x1="-129.54" y1="172.72" x2="-129.54" y2="154.94" width="0.1524" layer="91"/><wire x1="-129.54" y1="154.94" x2="-127" y2="154.94" width="0.1524" layer="91"/><wire x1="-127" y1="154.94" x2="-127" y2="152.4" width="0.1524" layer="91"/><wire x1="-129.54" y1="172.72" x2="-121.92" y2="172.72" width="0.1524" layer="91"/><junction x="-129.54" y="172.72"/><label x="-127" y="172.72" size="1.27" layer="95"/></segment><segment><pinref part="C7" gate="G$1" pin="1"/><wire x1="-119.38" y1="162.56" x2="-119.38" y2="167.64" width="0.1524" layer="91"/><label x="-119.38" y="167.64" size="1.27" layer="95"/></segment><segment><pinref part="FB1" gate="G$1" pin="1"/><wire x1="30.48" y1="160.02" x2="20.32" y2="160.02" width="0.1524" layer="91"/><label x="20.32" y="160.02" size="1.27" layer="95"/></segment></net></nets>
+<net name="VBOOST" class="1"><segment><pinref part="D1" gate="G1" pin="C"/><pinref part="R2" gate="G$1" pin="2"/><wire x1="-134.62" y1="172.72" x2="-129.54" y2="172.72" width="0.1524" layer="91"/><wire x1="-129.54" y1="172.72" x2="-129.54" y2="154.94" width="0.1524" layer="91"/><wire x1="-129.54" y1="154.94" x2="-127" y2="154.94" width="0.1524" layer="91"/><wire x1="-127" y1="154.94" x2="-127" y2="152.4" width="0.1524" layer="91"/><wire x1="-129.54" y1="172.72" x2="-121.92" y2="172.72" width="0.1524" layer="91"/><junction x="-129.54" y="172.72"/><label x="-127" y="172.72" size="1.27" layer="95"/></segment><segment><pinref part="C7" gate="G$1" pin="1"/><wire x1="-119.38" y1="162.56" x2="-119.38" y2="167.64" width="0.1524" layer="91"/><label x="-119.38" y="167.64" size="1.27" layer="95"/></segment><segment><pinref part="FB1" gate="G$1" pin="1"/><wire x1="30.48" y1="160.02" x2="20.32" y2="160.02" width="0.1524" layer="91"/><label x="20.32" y="160.02" size="1.27" layer="95"/></segment></net><net name="3V3" class="0"><segment><pinref part="U2" gate="G$1" pin="VCC"/><wire x1="-203.2" y1="115.57" x2="-195.58" y2="115.57" width="0.1524" layer="91"/><label x="-200.53" y="115.57" size="1.27" layer="95"/></segment><segment><pinref part="R4" gate="G$1" pin="1"/><wire x1="-165.1" y1="119.38" x2="-172.72" y2="119.38" width="0.1524" layer="91"/><label x="-172.72" y="119.38" size="1.27" layer="95"/></segment><segment><pinref part="R5" gate="G$1" pin="1"/><wire x1="-165.1" y1="111.76" x2="-172.72" y2="111.76" width="0.1524" layer="91"/><label x="-172.72" y="111.76" size="1.27" layer="95"/></segment><segment><pinref part="R6" gate="G$1" pin="1"/><wire x1="-165.1" y1="104.14" x2="-172.72" y2="104.14" width="0.1524" layer="91"/><label x="-172.72" y="104.14" size="1.27" layer="95"/></segment><segment><pinref part="C9" gate="G$1" pin="1"/><wire x1="-83.82" y1="116.84" x2="-83.82" y2="121.92" width="0.1524" layer="91"/><label x="-83.82" y="121.92" size="1.27" layer="95"/></segment><segment><pinref part="SK1" gate="G$1" pin="+3V3@1"/><wire x1="-172.72" y1="177.8" x2="-165.1" y2="177.8" width="0.1524" layer="91"/><label x="-170.05" y="177.8" size="1.27" layer="95"/></segment><segment><pinref part="SK1" gate="G$1" pin="+3V3@17"/><wire x1="-172.72" y1="198.12" x2="-165.1" y2="198.12" width="0.1524" layer="91"/><label x="-170.05" y="198.12" size="1.27" layer="95"/></segment></net><net name="ID_WP" class="0"><segment><pinref part="U2" gate="G$1" pin="WP"/><wire x1="-203.2" y1="113.03" x2="-195.58" y2="113.03" width="0.1524" layer="91"/><label x="-200.53" y="113.03" size="1.27" layer="95"/></segment><segment><pinref part="R6" gate="G$1" pin="2"/><wire x1="-154.94" y1="104.14" x2="-147.32" y2="104.14" width="0.1524" layer="91"/><label x="-152.27" y="104.14" size="1.27" layer="95"/></segment><segment><pinref part="JP1" gate="G$1" pin="1"/><wire x1="-124.46" y1="111.76" x2="-132.08" y2="111.76" width="0.1524" layer="91"/><label x="-132.08" y="111.76" size="1.27" layer="95"/></segment></net><net name="ID_SC" class="0"><segment><pinref part="U2" gate="G$1" pin="SCL"/><wire x1="-203.2" y1="110.49" x2="-195.58" y2="110.49" width="0.1524" layer="91"/><label x="-200.53" y="110.49" size="1.27" layer="95"/></segment><segment><pinref part="R5" gate="G$1" pin="2"/><wire x1="-154.94" y1="111.76" x2="-147.32" y2="111.76" width="0.1524" layer="91"/><label x="-152.27" y="111.76" size="1.27" layer="95"/></segment><segment><pinref part="SK1" gate="G$1" pin="ID_SC"/><wire x1="-233.68" y1="210.82" x2="-243.84" y2="210.82" width="0.1524" layer="91"/><label x="-243.84" y="210.82" size="1.27" layer="95"/></segment></net><net name="ID_SD" class="0"><segment><pinref part="U2" gate="G$1" pin="SDA"/><wire x1="-203.2" y1="107.95" x2="-195.58" y2="107.95" width="0.1524" layer="91"/><label x="-200.53" y="107.95" size="1.27" layer="95"/></segment><segment><pinref part="R4" gate="G$1" pin="2"/><wire x1="-154.94" y1="119.38" x2="-147.32" y2="119.38" width="0.1524" layer="91"/><label x="-152.27" y="119.38" size="1.27" layer="95"/></segment><segment><pinref part="SK1" gate="G$1" pin="ID_SD"/><wire x1="-172.72" y1="210.82" x2="-165.1" y2="210.82" width="0.1524" layer="91"/><label x="-170.05" y="210.82" size="1.27" layer="95"/></segment></net></nets>
 </sheet>
 </sheets>
 <errors>

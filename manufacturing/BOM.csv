@@ -1,15 +1,17 @@
 Item #,Ref Des,Qty,Manufacturer,Mfg Part #,Description / Value,Package,Type,LCSC Part #,Instructions / Notes
 1,U4,1,Aerosemi,MT3608,"Boost converter, 5V to 12V",SOT-23-6,SMD,C84817,
-2,L1,1,Sunlord,SWPA5040S220MT,"22uH power inductor, 1.5A",5x5mm,SMD,C68434,
-3,D1,1,JSCET (CJ),B5819W SL,"Schottky diode, 40V 1A",SOD-123,SMD,C8598,"Cathode towards C7, where the bar is printed"
-4,"C1,C2",2,FH,0805B471K500NT,470pF 50V X7R 10%,0805,SMD,C1743,
-5,C3,1,Samsung Electro-Mechanics,CL21B105KBFNNNE,1uF 50V X7R 10%,0805,SMD,C28323,
-6,"C4,C5",2,Yageo,CC0805KRX7R9BB104,100nF 50V X7R 10%,0805,SMD,C49678,
-7,"C6,C7,C8",3,Samsung Electro-Mechanics,CL21A226MAQNNNE,22uF 25V X5R 20%,0805,SMD,C45783,Must be rated 25V or more
-8,FB1,1,Sunlord,GZ2012D601TF,"Ferrite bead, 600 ohm at 100MHz, 500mA",0805,SMD,C1017,
-9,R1,1,UNI-ROYAL,0805W8F1001T5E,1k 1%,0805,SMD,C17513,
-10,R2,1,UNI-ROYAL,0805W8F1503T5E,150k 1%,0805,SMD,C17470,No substitute value: sets the 12V supply
-11,R3,1,UNI-ROYAL,0805W8F7871T5E,7.87k 1%,0805,SMD,C17810,No substitute value: sets the 12V supply
-12,J2,1,Same Sky (CUI Devices),SJ-3523-SMT-TR,3.5mm stereo jack,"SMD, right angle",SMD,,Opening faces the board edge
-13,U1,1,CONNFLY,DS1009-28AT1WX-0A2,"28-pin DIP socket, 0.6in wide (15.24mm)",DIP-28,THT,C72121,"Fit the SOCKET only, notch to the left. Customer fits the SID chip"
-14,SK1,1,Sullins,PPTC202LFBN-RC,"2x20 female header, 2.54mm",2x20,THT,,"Fit on the BOTTOM side, solder on the top side"
+2,U2,1,onsemi,CAT24C32WI-GT3,"32Kbit I2C EEPROM, holds the HAT ID",SOIC-8,SMD,C81193,Supplied blank. Customer programs it
+3,L1,1,Sunlord,SWPA5040S220MT,"22uH power inductor, 1.5A",5x5mm,SMD,C68434,
+4,D1,1,JSCET (CJ),B5819W SL,"Schottky diode, 40V 1A",SOD-123,SMD,C8598,"Cathode towards C7, where the bar is printed"
+5,"C1,C2",2,FH,0805B471K500NT,470pF 50V X7R 10%,0805,SMD,C1743,
+6,C3,1,Samsung Electro-Mechanics,CL21B105KBFNNNE,1uF 50V X7R 10%,0805,SMD,C28323,
+7,"C4,C5,C9",3,Yageo,CC0805KRX7R9BB104,100nF 50V X7R 10%,0805,SMD,C49678,
+8,"C6,C7,C8",3,Samsung Electro-Mechanics,CL21A226MAQNNNE,22uF 25V X5R 20%,0805,SMD,C45783,Must be rated 25V or more
+9,FB1,1,Sunlord,GZ2012D601TF,"Ferrite bead, 600 ohm at 100MHz, 500mA",0805,SMD,C1017,
+10,"R1,R6",2,UNI-ROYAL,0805W8F1001T5E,1k 1%,0805,SMD,C17513,
+11,"R4,R5",2,FOJAN,FRC0805F3901TS,3.9k 1%,0805,SMD,C2907252,
+12,R2,1,UNI-ROYAL,0805W8F1503T5E,150k 1%,0805,SMD,C17470,No substitute value: sets the 12V supply
+13,R3,1,UNI-ROYAL,0805W8F7871T5E,7.87k 1%,0805,SMD,C17810,No substitute value: sets the 12V supply
+14,J2,1,Same Sky (CUI Devices),SJ-3523-SMT-TR,3.5mm stereo jack,"SMD, right angle",SMD,,Opening faces the board edge
+15,U1,1,CONNFLY,DS1009-28AT1WX-0A2,"28-pin DIP socket, 0.6in wide (15.24mm)",DIP-28,THT,C72121,"Fit the SOCKET only, notch to the left. Customer fits the SID chip"
+16,SK1,1,Sullins,PPTC202LFBN-RC,"2x20 female header, 2.54mm",2x20,THT,,"Fit on the BOTTOM side, solder on the top side"
