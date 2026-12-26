@@ -1,0 +1,55 @@
+{
+  "board": {
+    "design_settings": {
+      "defaults": {},
+      "rules": {
+        "min_clearance": 0.15,
+        "min_copper_edge_clearance": 0.3,
+        "min_hole_clearance": 0.25,
+        "min_hole_to_hole": 0.5,
+        "min_through_hole_diameter": 0.3,
+        "min_track_width": 0.15,
+        "min_via_annular_width": 0.13,
+        "min_via_diameter": 0.45,
+        "min_resolved_spokes": 1
+      },
+      "track_widths": [
+        0,
+        0.25,
+        0.35,
+        0.6
+      ],
+      "via_dimensions": [
+        {
+          "diameter": 0,
+          "drill": 0
+        },
+        {
+          "diameter": 0.72,
+          "drill": 0.35
+        }
+      ]
+    }
+  },
+  "meta": {
+    "filename": "sidpi-revd.kicad_pro",
+    "version": 3
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "name": "Default",
+        "clearance": 0.2,
+        "track_width": 0.25,
+        "via_diameter": 0.72,
+        "via_drill": 0.35
+      }
+    ],
+    "meta": {
+      "version": 4
+    }
+  },
+  "pcbnew": {},
+  "schematic": {},
+  "text_variables": {}
+}
