@@ -3,19 +3,23 @@ Item #,Ref Des,Qty,Manufacturer,Mfg Part #,Description / Value,Package,Type,LCSC
 2,U2,1,onsemi,CAT24C32WI-GT3,"32Kbit I2C EEPROM, holds the HAT ID",SOIC-8,SMD,C81193,Supplied blank. Customer programs it
 3,L1,1,Sunlord,SWPA5040S220MT,"22uH power inductor, 1.5A",5x5mm,SMD,C68434,
 4,D1,1,JSCET (CJ),B5819W SL,"Schottky diode, 40V 1A",SOD-123,SMD,C8598,"Cathode towards C7, where the bar is printed"
-5,"C1,C2",2,FH,0805B471K500NT,470pF 50V X7R 10%,0805,SMD,C1743,
-6,C3,1,Samsung Electro-Mechanics,CL21B105KBFNNNE,1uF 50V X7R 10%,0805,SMD,C28323,
-7,"C4,C5,C9",3,Yageo,CC0805KRX7R9BB104,100nF 50V X7R 10%,0805,SMD,C49678,
+5,"C1,C2",2,Yageo,CC0805JRNPO9BN471,470pF 50V C0G (NP0) 5%,0805,SMD,C62771,Must be C0G (NP0): sets the SID filter
+6,"C3,C13",2,Samsung Electro-Mechanics,CL21B105KBFNNNE,1uF 50V X7R 10%,0805,SMD,C28323,
+7,"C4,C5,C9,C12",4,Yageo,CC0805KRX7R9BB104,100nF 50V X7R 10%,0805,SMD,C49678,
 8,"C6,C7,C8",3,Samsung Electro-Mechanics,CL21A226MAQNNNE,22uF 25V X5R 20%,0805,SMD,C45783,Must be rated 25V or more
-9,FB1,1,Sunlord,GZ2012D601TF,"Ferrite bead, 600 ohm at 100MHz, 500mA",0805,SMD,C1017,
+9,"FB1,FB2",2,Sunlord,GZ2012D601TF,"Ferrite bead, 600 ohm at 100MHz, 500mA",0805,SMD,C1017,
 10,"R1,R6",2,UNI-ROYAL,0805W8F1001T5E,1k 1%,0805,SMD,C17513,
 11,"R4,R5",2,FOJAN,FRC0805F3901TS,3.9k 1%,0805,SMD,C2907252,
 12,R2,1,UNI-ROYAL,0805W8F1403T5E,140k 1%,0805,SMD,C17460,No substitute value: sets the SID supply
 13,R3,1,UNI-ROYAL,0805W8F1002T5E,10k 1%,0805,SMD,C17414,No substitute value: sets the SID supply
 14,R7,1,UNI-ROYAL,0805W8F2802T5E,28k 1%,0805,SMD,C17600,No substitute value: sets the SID supply
-15,"C10,C11",2,Samsung Electro-Mechanics,CL21B223KBANNNC,22nF 50V X7R 10%,0805,SMD,C1729,
-16,J2,1,Same Sky (CUI Devices),SJ-3523-SMT-TR,3.5mm stereo jack,"SMD, right angle",SMD,,Opening faces the board edge
-17,U1,1,CONNFLY,DS1009-28AT1WX-0A2,"28-pin DIP socket, 0.6in wide (15.24mm)",DIP-28,THT,C72121,"Fit the SOCKET only, notch to the left. Customer fits the SID chip"
-18,"JP2,JP3,JP4",3,XFCN,PZ254V-11-02P,"2-pin male header, 2.54mm",1x2,THT,C492401,"Fit on the top side. Leave open, with no jumper caps fitted"
-19,SK1,1,Sullins,PPTC202LFBN-RC,"2x20 female header, 2.54mm",2x20,THT,,"Fit on the BOTTOM side, solder on the top side"
-20,,3,XY,XY-254D-PT-065-B,"Jumper cap, 2.54mm",,Loose,C52190653,"Supply loose with each board, do not fit"
+15,"C10,C11",2,Murata,GRM21B5C1H223JA01L,22nF 50V C0G (NP0) 5%,0805,SMD,C77069,Must be C0G (NP0): sets the SID filter
+16,Q1,1,Alpha & Omega (AOS),AO3401A,"P-channel MOSFET, 30V 4A: SID power switch",SOT-23,SMD,C15127,
+17,Q2,1,JSCJ (Changjing),2N7002,"N-channel MOSFET, 60V",SOT-23,SMD,C8545,
+18,R8,1,UNI-ROYAL,0805W8F1003T5E,100k 1%,0805,SMD,,
+19,R9,1,UNI-ROYAL,0805W8F4702T5E,47k 1%,0805,SMD,C17713,
+20,J2,1,Same Sky (CUI Devices),SJ-3523-SMT-TR,3.5mm stereo jack,"SMD, right angle",SMD,,Opening faces the board edge
+21,U1,1,CONNFLY,DS1009-28AT1WX-0A2,"28-pin DIP socket, 0.6in wide (15.24mm)",DIP-28,THT,C72121,"Fit the SOCKET only, notch to the left. Customer fits the SID chip"
+22,"JP2,JP3,JP4",3,XFCN,PZ254V-11-02P,"2-pin male header, 2.54mm",1x2,THT,C492401,"Fit on the top side. Leave open, with no jumper caps fitted"
+23,SK1,1,Sullins,PPTC202LFBN-RC,"2x20 female header, 2.54mm",2x20,THT,,"Fit on the BOTTOM side, solder on the top side"
+24,,3,XY,XY-254D-PT-065-B,"Jumper cap, 2.54mm",,Loose,C52190653,"Supply loose with each board, do not fit"
