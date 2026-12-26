@@ -1,348 +1,307 @@
+#define _GNU_SOURCE
 #include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <errno.h>
 #include <string.h>
-#include <signal.h>
 #include <pthread.h>
+#include <sched.h>
+#include <signal.h>
+#include <stdint.h>
+#include <sys/mman.h>
 #include <time.h>
-#include <sys/time.h>
+#include <unistd.h>
 #include "sidrunnerthread.h"
 #include "rpi.h"
 #include "fifo.h"
 
+#define NSEC 1000000000LL
+#define COMMAND_SIZE 4
+#define THREAD_STACK (256 * 1024)	/* small, as it is locked in memory */
+#define DELAY_REG 0xff			/* queued "register" meaning delay only */
 
-pthread_t sidThreadHandle;
+#define SPIN_NS 100000			/* busy wait the last part of a delay */
+#define MAX_LATE_NS 50000000LL	/* further behind than this: restart the timeline */
+#define START_DELAY_NS 200000000LL	/* play a part filled buffer after this long */
 
-const int DATA[] = {11,9,10,22,27,17,3,2};
-const int ADDR[] = {23,24,25,8,7};
+static struct pi_hw hw;
+static const struct sid_pins *pins;
+static int dry;
 
-typedef struct buffer {
-	unsigned char q[BUFFER_SIZE]; /* body of queue */
-	unsigned int first; /* position of first element */
-	unsigned int last; /* position of last element */
-	unsigned int count; /* number of queue elements */
-} Buffer;
+/* The lock guards everything below, and access to the SID bus */
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t queued;
+static FIFO *fifo;
+static int playing;			/* 0 while the buffer is filling */
+static int64_t fillStart;	/* when the first command was queued */
+static int64_t deadline;	/* when the last command was due */
+static int sidClock;		/* Hz */
+static unsigned int generation;	/* changes when the queue is dropped */
 
-Buffer buffer;
+static int sidCpu;			/* core the SID thread runs on */
+static char oldGovernor[32];	/* to restore on exit, empty if unchanged */
 
-FIFO * fifo;
+static int64_t nowNs(void) {
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return t.tv_sec * NSEC + t.tv_nsec;
+}
 
-pthread_mutex_t queue;
+static struct timespec toTimespec(int64_t ns) {
+	struct timespec t;
+	t.tv_sec = ns / NSEC;
+	t.tv_nsec = ns % NSEC;
+	return t;
+}
 
-unsigned int bufReadPos, bufWritePos;
-unsigned long dataPins[256];
-unsigned long addrPins[32];
-int isPlaybackReady = 0;
-long lastClock = 0, currentClock = 0, realClock, realClockStart, targetCycles;
-int threshold = 10, multiplier = 1000;
-int sidSetup = 0;
-
-void init_queue(Buffer *q);
-int enqueue(Buffer *q, unsigned char x);
-unsigned char dequeue(Buffer *q);
-int empty(Buffer *q);
-void print_queue(Buffer *q);
-
-void setupSid() {
-
-	if(sidSetup) return;
-    
-    fifo = initFIFO(BUFFER_SIZE);
-	if (fifo == NULL) {
-		fprintf(stderr, "setupSid: failed to initialize FIFO\n");
-		return;
+/* Sleep for most of the wait, then spin as sleeps can overrun */
+static void waitUntil(int64_t when) {
+	if (when - nowNs() > SPIN_NS) {
+		struct timespec t = toTimespec(when - SPIN_NS);
+		clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, NULL);
 	}
-
-	if (mmapRPIDevices() == -1) {
-		fprintf(stderr, "setupSid: failed to map devices, aborting.\n");
-		return;
-	}
-
-	generatePinTables();
-
-	setPinsToOutput();
-
-	startSidClk(DEFAULT_SID_SPEED_HZ);
-
-	startSidThread();
-
-	sidSetup = 1;
-
-}
-
-void startSidThread() {
-
-  	static int running = 0;
-      if(running) return; 
-      
-      if (pthread_create(&sidThreadHandle, NULL, sidThread, NULL) == -1)
-		  perror("cannot create Sid thread");
-	   printf("Sid Thread Running...\n");
-    running = 1;
-}
-
-void *sidThread() {
-	unsigned char reg, val;
-	int cycles;
-	long startClock;
-	startClock = getRealSidClock();
-    unsigned long int elaps;	
-    struct timeval t1,t2;
-
-    while (1) {
-
-		pthread_mutex_lock(&queue);
-		if (FIFOCount(fifo) > 3 && playbackReady()) {
-            gettimeofday(&t1, NULL);
-
-			//targetCycles = getRealSidClock();
-    
-            reg = readFIFO(fifo);
-			val = readFIFO(fifo);
-
-			cycles = (int) readFIFO(fifo) << 8;
-			cycles |= (int) readFIFO(fifo);
-            pthread_mutex_unlock(&queue);
-    
-			currentClock += cycles;
-			targetCycles += cycles;
-
-            gettimeofday(&t2, NULL);
-            if(t1.tv_sec == t2.tv_sec) elaps = t2.tv_usec - t1.tv_usec;
-		      else elaps = 1000000 - t1.tv_usec + t2.tv_usec;
-		//if(elaps < 20000) usleep(20000 - elaps); // 50Hz refresh rate
-            if(cycles > elaps) { 
-           // exit(1);
-                usleep(cycles-elaps);
-             }	        
-           // delay(cycles);
-            writeSid(reg, val);
-		
-
-		} else {
-			pthread_mutex_unlock(&queue);
-			usleep(100);
-		}
-	}
-}
-
-int playbackReady() {
-	return isPlaybackReady;
-}
-
-void startPlayback() {
-	isPlaybackReady = 1;
-}
-
-void stopPlayback() {
-	isPlaybackReady = 0;
-}
-void sidDelay(int cycles) {
-	delay((long) cycles);
-}
-void sidWrite(int reg, int value, int cycleHigh, int cycleLow) {
-	pthread_mutex_lock(&queue);
-    writeFIFO(fifo,reg);
-    writeFIFO(fifo,value);
-    writeFIFO(fifo,cycleHigh);
-    writeFIFO(fifo,cycleLow);
-    pthread_mutex_unlock(&queue);
-}
-void delay(long howLong) {
-
-	struct timespec sleeper;
-	struct timeval tNow, tLong, tEnd;
-	if (howLong == 0)
-		return;
-        
-   if (howLong < 100) {
-		gettimeofday(&tNow, NULL);
-		tLong.tv_sec = howLong / 1000000;
-		tLong.tv_usec = howLong % 1000000;
-		timeradd(&tNow, &tLong, &tEnd);
-
-	} else {
-		sleeper.tv_sec = 0;
-		sleeper.tv_nsec = (long) (howLong * 1000);
-		nanosleep(&sleeper, NULL);
-		return;
-	}
-
-	while (timercmp (&tNow, &tEnd, <)) {
-		gettimeofday(&tNow, NULL);
-	}
-
-//    usleep(howLong);
-}
-
-void setThreshold(int value) {
-	threshold = value;
-}
-
-void setMultiplier(int value) {
-	multiplier = value;
-}
-
-long getSidClock() {
-	return currentClock;
-}
-long getRealSidClock() {
-	long long int * clock = (long long int *) ((char *) gpio_timer.addr
-			+ TIMER_OFFSET);
-	return *clock;
-}
-void writeSid(int reg, int val) {
-	int i;
-	*(gpio.addr + 7) = (unsigned long) addrPins[reg % 32];
-	*(gpio.addr + 10) = (unsigned long) ~addrPins[reg % 32] & addrPins[31];
-	*(gpio.addr + 7) = (unsigned long) dataPins[val % 256];
-	*(gpio.addr + 10) = (unsigned long) ~dataPins[val % 256] & dataPins[255];
-	*(gpio.addr + 10) = (unsigned long) 1 << CS;
-    usleep(1);
-	*(gpio.addr + 7) = (unsigned long) 1 << CS;
-}
-void startSidClk(int freq) {
-	int divi, divr, divf;
-
-	divi = 19200000 / freq;
-	divr = 19200000 % freq;
-	divf = (int) ((double) divr * 4096.0 / 19200000.0);
-
-	if (divi > 4095)
-		divi = 4095;
-
-	*(gpio_clock.addr + 28) = BCM_PASSWORD | GPIO_CLOCK_SOURCE;
-	while ((*(gpio_clock.addr + 28) & 0x80) != 0)
+	while (nowNs() < when)
 		;
-
-	*(gpio_clock.addr + 29) = BCM_PASSWORD | (divi << 12) | divf;
-	*(gpio_clock.addr + 28) = BCM_PASSWORD | 0x10 | GPIO_CLOCK_SOURCE;
-
-	*(gpio_timer.addr + TIMER_CONTROL) = 0x0000280;
-	*(gpio_timer.addr + TIMER_PRE_DIV) = 0x00000F9;
 }
 
-void setPinsToOutput() {
-
-	int i, fSel, shift;
-
-	for (i = 0; i < 8; i++) {
-		fSel = gpioToGPFSEL[DATA[i]];
-		shift = gpioToShift[DATA[i]];
-		*(gpio.addr + fSel) = (*(gpio.addr + fSel) & ~(7 << shift))
-				| (1 << shift);
-		usleep(10);
-	}
-	for (i = 0; i < 5; i++) {
-		fSel = gpioToGPFSEL[ADDR[i]];
-		shift = gpioToShift[ADDR[i]];
-		*(gpio.addr + fSel) = (*(gpio.addr + fSel) & ~(7 << shift))
-				| (1 << shift);
-		usleep(10);
-	}
-	fSel = gpioToGPFSEL[CS];
-	shift = gpioToShift[CS];
-	*(gpio.addr + fSel) = (*(gpio.addr + fSel) & ~(7 << shift)) | (1 << shift);
-	usleep(10);
-	fSel = gpioToGPFSEL[RW];
-	shift = gpioToShift[RW];
-	*(gpio.addr + fSel) = (*(gpio.addr + fSel) & ~(7 << shift)) | (1 << shift);
-	usleep(10);
-	fSel = gpioToGPFSEL[RES];
-	shift = gpioToShift[RES];
-	*(gpio.addr + fSel) = (*(gpio.addr + fSel) & ~(7 << shift)) | (1 << shift);
-	usleep(10);
-	fSel = gpioToGPFSEL[CLK];
-	shift = gpioToShift[CLK];
-	*(gpio.addr + fSel) = (*(gpio.addr + fSel) & ~(7 << shift)) | (4 << shift);
-	usleep(10);
-}
-
-void generatePinTables() {
-	int i;
-
-	for (i = 0; i < 256; i++) {
-		dataPins[i] = (unsigned long) (i & 1) << DATA[0];
-		dataPins[i] |= (unsigned long) ((i & 2) >> 1) << DATA[1];
-		dataPins[i] |= (unsigned long) ((i & 4) >> 2) << DATA[2];
-		dataPins[i] |= (unsigned long) ((i & 8) >> 3) << DATA[3];
-		dataPins[i] |= (unsigned long) ((i & 16) >> 4) << DATA[4];
-		dataPins[i] |= (unsigned long) ((i & 32) >> 5) << DATA[5];
-		dataPins[i] |= (unsigned long) ((i & 64) >> 6) << DATA[6];
-		dataPins[i] |= (unsigned long) ((i & 128) >> 7) << DATA[7];
-	}
-
-	for (i = 0; i < 32; i++) {
-		addrPins[i] = (unsigned long) (i & 1) << ADDR[0];
-		addrPins[i] |= (unsigned long) ((i & 2) >> 1) << ADDR[1];
-		addrPins[i] |= (unsigned long) ((i & 4) >> 2) << ADDR[2];
-		addrPins[i] |= (unsigned long) ((i & 8) >> 3) << ADDR[3];
-		addrPins[i] |= (unsigned long) ((i & 16) >> 4) << ADDR[4];
-
+static void writeSid(int reg, int val) {
+	if (dry) {
+		printf("%lld write %02x %02x\n", (long long) (nowNs() / 1000), reg, val);
+		fflush(stdout);
+	} else {
+		sid_bus_write(&hw, pins, reg, val);
 	}
 }
-int mmapRPIDevices() {
-	if (map_peripheral(&gpio) == -1) {
-		printf(
-				"Failed to map the physical GPIO registers into the virtual memory space.\n");
+
+static void dropQueue(void) {
+	resetFIFO(fifo);
+	playing = 0;
+	generation++;
+}
+
+static void *sidThread(void *arg) {
+	(void) arg;
+	pthread_mutex_lock(&lock);
+
+	while (1) {
+		int reg, val, cycles;
+		unsigned int gen;
+		int64_t due, now;
+
+		if (FIFOCount(fifo) < COMMAND_SIZE) {
+			pthread_cond_wait(&queued, &lock);
+			continue;
+		}
+		if (!playing) {
+			struct timespec t = toTimespec(fillStart + START_DELAY_NS);
+			if (nowNs() >= fillStart + START_DELAY_NS)
+				playing = 1;
+			else
+				pthread_cond_timedwait(&queued, &lock, &t);
+			continue;
+		}
+
+		reg = readFIFO(fifo);
+		val = readFIFO(fifo);
+		cycles = readFIFO(fifo) << 8;
+		cycles |= readFIFO(fifo);
+		gen = generation;
+
+		/* Deadlines are absolute, so lateness does not add up */
+		now = nowNs();
+		if (now - deadline > MAX_LATE_NS)
+			deadline = now;
+		deadline += cycles * NSEC / sidClock;
+		due = deadline;
+
+		pthread_mutex_unlock(&lock);
+		waitUntil(due);
+		pthread_mutex_lock(&lock);
+
+		if (gen == generation && reg != DELAY_REG)
+			writeSid(reg, val);
+	}
+	return NULL;
+}
+
+static FILE *openGovernor(const char *mode) {
+	char path[80];
+
+	snprintf(path, sizeof path, "/sys/devices/system/cpu/cpu%d/cpufreq/scaling_governor", sidCpu);
+	return fopen(path, mode);
+}
+
+static int writeGovernor(const char *name) {
+	FILE *f = openGovernor("w");
+	int ok;
+
+	if (f == NULL)
+		return -1;
+	ok = fputs(name, f) >= 0;
+	return fclose(f) == 0 && ok ? 0 : -1;
+}
+
+/* Changing CPU speed stalls the core, so hold it at full speed while running */
+static void holdCpuSpeed(void) {
+	char name[sizeof oldGovernor] = "";
+	FILE *f = openGovernor("r");
+
+	if (f == NULL)
+		return;		/* no frequency scaling */
+	if (fscanf(f, "%31s", name) != 1)
+		name[0] = 0;
+	fclose(f);
+	if (name[0] == 0 || strcmp(name, "performance") == 0)
+		return;
+	if (writeGovernor("performance") == 0)
+		strcpy(oldGovernor, name);
+	else
+		perror("cannot select the performance governor");
+}
+
+static int startSidThread(void) {
+	pthread_t thread;
+	pthread_attr_t threadAttr;
+	cpu_set_t cpus;
+	pthread_condattr_t attr;
+	struct sched_param param;
+	sigset_t all, old;
+	int err;
+
+	pthread_condattr_init(&attr);
+	pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
+	pthread_cond_init(&queued, &attr);
+	pthread_condattr_destroy(&attr);
+
+	/* Leave signals to the main thread */
+	sigfillset(&all);
+	pthread_sigmask(SIG_SETMASK, &all, &old);
+	pthread_attr_init(&threadAttr);
+	pthread_attr_setstacksize(&threadAttr, THREAD_STACK);
+	err = pthread_create(&thread, &threadAttr, sidThread, NULL);
+	pthread_attr_destroy(&threadAttr);
+	pthread_sigmask(SIG_SETMASK, &old, NULL);
+	if (err != 0) {
+		fprintf(stderr, "cannot create SID thread: %s\n", strerror(err));
 		return -1;
 	}
-	if (map_peripheral(&gpio_clock) == -1) {
-		printf(
-				"Failed to map the physical Clock into the virtual memory space.\n");
-		return -1;
+
+	/* Interrupts mostly go to the first core, so use the last */
+	if (sidCpu > 0) {
+		CPU_ZERO(&cpus);
+		CPU_SET(sidCpu, &cpus);
+		err = pthread_setaffinity_np(thread, sizeof cpus, &cpus);
+		if (err != 0)
+			fprintf(stderr, "cannot use CPU %d for the SID: %s\n", sidCpu, strerror(err));
 	}
-	if (map_peripheral(&gpio_timer) == -1) {
-		printf(
-				"Failed to map the physical Timer into the virtual memory space.\n");
-		return -1;
-	}
+
+	memset(&param, 0, sizeof param);
+	param.sched_priority = 50;
+	err = pthread_setschedparam(thread, SCHED_FIFO, &param);
+	if (err != 0)
+		fprintf(stderr, "no real-time priority, timing may suffer: %s\n", strerror(err));
 	return 0;
 }
 
-int empty(Buffer *q) {
-	if (q->count <= 0)
-		return (1);
-	else
-		return (0);
-}
+int setupSid(char boardRev, int clock, int dryRun) {
+	pins = boardRev == 'd' ? &sid_pins_d : &sid_pins_b;
+	sidClock = clock;
+	dry = dryRun;
+	sidCpu = sysconf(_SC_NPROCESSORS_ONLN) - 1;
 
-void print_queue(Buffer *q) {
-	int i, j;
-
-	i = q->first;
-
-	while (i != q->last) {
-		printf("%c ", q->q[i]);
-		i = (i + 1) % BUFFER_SIZE;
+	fifo = initFIFO(BUFFER_SIZE);
+	if (fifo == NULL) {
+		fprintf(stderr, "setupSid: failed to initialize FIFO\n");
+		return -1;
 	}
 
-	printf("%2d ", q->q[i]);
-	printf("\n");
+	if (!dry) {
+		if (rpi_open(&hw) == -1)
+			return -1;
+		sid_bus_init(&hw, pins, sidClock);
+
+		/* Page faults would delay writes */
+		if (mlockall(MCL_CURRENT | MCL_FUTURE) == -1)
+			perror("cannot lock memory, timing may suffer");
+		holdCpuSpeed();
+	}
+
+	return startSidThread();
 }
 
-int getBufferFirst() {
-	return buffer.first;
+void sidSetClock(int clock) {
+	pthread_mutex_lock(&lock);
+	if (clock != sidClock) {
+		sidClock = clock;
+		if (dry)
+			printf("clock %d\n", clock);
+		else
+			pi_clock_start(&hw, clock);
+	}
+	pthread_mutex_unlock(&lock);
 }
-int getBufferLast() {
-	return buffer.last;
+
+void shutdownSid(void) {
+	sidReset(0);
+	if (oldGovernor[0] != 0)
+		writeGovernor(oldGovernor);
 }
-int getBufferCount() {
-	return buffer.count;
+
+/* Queue commands in network order: delay high, delay low, register, value.
+ * One lock and at most one wake-up, however many there are. */
+static void enqueue(const unsigned char *data, int length, int isDelay) {
+	int i, wake;
+
+	pthread_mutex_lock(&lock);
+	wake = FIFOCount(fifo) == 0;
+	if (wake)
+		fillStart = nowNs();
+	for (i = 0; i < length; i += COMMAND_SIZE) {
+		writeFIFO(fifo, isDelay ? DELAY_REG : data[i + 2] & 0x1f);
+		writeFIFO(fifo, data[i + 3]);
+		writeFIFO(fifo, data[i]);
+		writeFIFO(fifo, data[i + 1]);
+	}
+	if (!playing && FIFOCount(fifo) >= FIFOSize(fifo) / 2) {
+		playing = 1;
+		wake = 1;
+	}
+	/* Otherwise the thread is busy, or waiting for the buffer to fill */
+	if (wake)
+		pthread_cond_signal(&queued);
+	pthread_mutex_unlock(&lock);
 }
-int getBufferFull() {
-	return isFIFOFull(fifo);
+
+void sidWrite(const unsigned char *data, int length) {
+	enqueue(data, length, 0);
 }
+
+void sidDelay(int cycles) {
+	unsigned char data[COMMAND_SIZE] = { (cycles >> 8) & 0xff, cycles & 0xff, 0, 0 };
+
+	enqueue(data, sizeof data, 1);
+}
+
+void sidFlush(void) {
+	pthread_mutex_lock(&lock);
+	dropQueue();
+	pthread_mutex_unlock(&lock);
+}
+
+void sidReset(int volume) {
+	pthread_mutex_lock(&lock);
+	dropQueue();
+	if (dry)
+		printf("reset\n");
+	else
+		sid_bus_reset(&hw, pins);
+	if (volume != 0)
+		writeSid(0x18, volume & 0x0f);
+	pthread_mutex_unlock(&lock);
+}
+
 int canBufferAccept(int bytes) {
-	return ((FIFOSize(fifo) - FIFOCount(fifo)) > bytes?1:0);
-}
-int isBufferHalfFull() {
-	return ((FIFOSize(fifo) /2) < FIFOCount(fifo)?1:0);
-}
-void flush() {
-	resetFIFO(fifo);
-	currentClock = 0;
-	stopPlayback();
-}
+	int ok;
 
+	pthread_mutex_lock(&lock);
+	ok = FIFOSize(fifo) - FIFOCount(fifo) >= bytes;
+	pthread_mutex_unlock(&lock);
+	return ok;
+}

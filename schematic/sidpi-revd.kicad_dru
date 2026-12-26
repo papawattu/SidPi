@@ -1,0 +1,8 @@
+(version 1)
+(rule "class 1:1"
+  (condition "A.NetClass == 'VDD' && B.NetClass == 'VDD'")
+  (constraint clearance (min 0.5mm)))
+
+(rule "class 2:2"
+  (condition "A.NetClass == 'VCC' && B.NetClass == 'VCC'")
+  (constraint clearance (min 0.5mm)))

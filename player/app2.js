@@ -1,30 +1,26 @@
 var fs = require('fs');
 
-
 var Sid = {
     fd : null,
     openSid: () => {
         return new Promise((resolve,reject) => {
-            var fd = fs.open('/dev/sid','w', (err, fd) => {
-                    if(err) {
-                        reject(Error('File open error ' + err));
-                    } else {
-                        this.fd = fd;
-                        resolve(fd);
-                    }
+            fs.open('/dev/sid','r+', (err, fd) => {
+                if(err) {
+                    reject(err);
+                } else {
+                    Sid.fd = fd;
+                    resolve(fd);
+                }
             });
         });
     },
-    writeSid: (reg,value) => {
+    // hardsid protocol: value, register, then a 16-bit delay in SID cycles, low byte first
+    writeSid: (reg,value,cycles = 0) => {
         return new Promise((resolve,reject) => {
-            var buf = new Buffer(4);
-            buf[0] = reg & 0x1f;
-            buf[1] = value & 0xff;
-            buf[2] = 0x0;
-            buf[3] = 0x0;
-            fs.write(this.fd,buf,0,4,(err,written,str) => {
+            var buf = Buffer.from([value & 0xff, reg & 0x1f, cycles & 0xff, (cycles >> 8) & 0xff]);
+            fs.write(Sid.fd,buf,0,4,(err,written) => {
                 if(err) {
-                    reject(Error(err));
+                    reject(err);
                 } else {
                     resolve(written);
                 }
@@ -33,17 +29,16 @@ var Sid = {
     },
     closeSid: () => {
         console.log('Closing Sid device.');
-        fs.close(this.fd);
+        fs.closeSync(Sid.fd);
     }
 }
 
 
 Sid.openSid().then((fd) => {
-        console.log('Opened Sid device. ' + fd);
-        Sid.writeSid(0,255).then((bytes) => {
-            console.log('Written ' + bytes + ' bytes.');
-            Sid.closeSid();},(err) => { console.log(error);});
-        }, (error) => {
-            console.log(error);
-    });
-
+    console.log('Opened Sid device. ' + fd);
+    return Sid.writeSid(0,255).then((bytes) => {
+        console.log('Written ' + bytes + ' bytes.');
+    }).finally(Sid.closeSid);
+}).catch((error) => {
+    console.log(error);
+});
