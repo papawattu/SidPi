@@ -6,6 +6,7 @@
 #include <linux/module.h>
 #include <linux/version.h>
 #include <linux/fs.h>
+#include <linux/compat.h>
 #include <linux/device.h>
 #include <linux/init.h>
 #include <linux/delay.h>
@@ -64,8 +65,10 @@ static DECLARE_WAIT_QUEUE_HEAD(queueReader);
 static DECLARE_WAIT_QUEUE_HEAD(queueWriter);
 
 static DEFINE_KFIFO(sid_fifo, struct sid_command, SID_FIFO_COMMANDS);
-static DEFINE_SPINLOCK(fifo_lock);	/* guards sid_fifo and the three below */
+static DEFINE_SPINLOCK(fifo_lock);	/* guards sid_fifo and everything below */
 static unsigned int generation;		/* changes when the queue is dropped */
+static unsigned int openers;
+static bool silence_pending;		/* reset the SID once the queue is empty */
 static bool reset_pending;
 static u8 reset_volume;
 
@@ -74,6 +77,13 @@ static DEFINE_MUTEX(write_mutex);	/* keeps each write() in one piece */
 static struct task_struct *sid_task;
 static struct class *sid_class;
 static int sid_major;
+
+/* Forget everything queued. The caller holds fifo_lock, and wakes queueWriter after. */
+static void drop_queue(void)
+{
+	kfifo_reset(&sid_fifo);
+	generation++;
+}
 
 /* Queue one command, waiting for space */
 static int queue_command(const struct sid_command *cmd)
@@ -93,6 +103,23 @@ static int queue_command(const struct sid_command *cmd)
 			return 0;
 		}
 	}
+}
+
+/* Queue a delay in SID cycles. Longer ones are sent as several by the client. */
+static int queue_delay(unsigned int cycles)
+{
+	struct sid_command cmd = {
+		.reg = DELAY_REG,
+		.delay_low = cycles & 0xff,
+		.delay_high = (cycles >> 8) & 0xff,
+	};
+	int err = mutex_lock_interruptible(&write_mutex);
+
+	if (err)
+		return err;
+	err = queue_command(&cmd);
+	mutex_unlock(&write_mutex);
+	return err;
 }
 
 static int sid_proc_show(struct seq_file *m, void *v) {
@@ -149,13 +176,19 @@ static int sid_thread(void *data)
 		u8 volume;
 
 		wait_event_interruptible(queueReader, kthread_should_stop() ||
-				READ_ONCE(reset_pending) || !kfifo_is_empty(&sid_fifo));
+				READ_ONCE(reset_pending) || READ_ONCE(silence_pending) ||
+				!kfifo_is_empty(&sid_fifo));
 
 		spin_lock(&fifo_lock);
 		reset = reset_pending;
 		reset_pending = false;
 		volume = reset_volume;
 		got = !reset && kfifo_get(&sid_fifo, &cmd);
+		if (!reset && !got && silence_pending) {
+			silence_pending = false;
+			reset = true;
+			volume = 0;
+		}
 		gen = generation;
 		spin_unlock(&fifo_lock);
 
@@ -181,6 +214,35 @@ static int sid_thread(void *data)
 		if (cmd.reg < 32 && gen == READ_ONCE(generation) && !kthread_should_stop())
 			sid_bus_write(&hw, pins, cmd.reg, cmd.value);
 	}
+	return 0;
+}
+
+static int device_open(struct inode *inode, struct file *file)
+{
+	spin_lock(&fifo_lock);
+	openers++;
+	silence_pending = false;
+	spin_unlock(&fifo_lock);
+	return 0;
+}
+
+/*
+ * Silence the SID when the last program closes it, or its last notes would play
+ * for ever. One that closes normally has its queue played first. One that was
+ * killed is cut off, as whoever killed it wants it to stop.
+ */
+static int device_release(struct inode *inode, struct file *file)
+{
+	bool killed = (current->flags & PF_EXITING) && (current->exit_code & 0x7f);
+
+	spin_lock(&fifo_lock);
+	if (--openers == 0) {
+		if (killed)
+			drop_queue();
+		silence_pending = true;
+	}
+	spin_unlock(&fifo_lock);
+	wake_up_interruptible(&queueReader);
 	return 0;
 }
 
@@ -212,13 +274,13 @@ static ssize_t device_write(struct file *file, const char __user *user, size_t s
 
 static long sid_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 {
-	int err;
+	int __user *argp = (int __user *) arg;
+	int packet, err;
 
 	switch (cmd) {
 	case SID_IOCTL_RESET:
 		spin_lock(&fifo_lock);
-		kfifo_reset(&sid_fifo);
-		generation++;
+		drop_queue();
 		reset_volume = arg;
 		reset_pending = true;
 		spin_unlock(&fifo_lock);
@@ -226,43 +288,64 @@ static long sid_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		wake_up_interruptible(&queueWriter);
 		return 0;
 
+	case SID_IOCTL_FLUSH:
+		spin_lock(&fifo_lock);
+		drop_queue();
+		spin_unlock(&fifo_lock);
+		wake_up_interruptible(&queueWriter);
+		return 0;
+
 	case SID_IOCTL_FIFOSIZE:
-		return put_user((int) (SID_FIFO_COMMANDS * sizeof(struct sid_command)), (int __user *) arg);
+		return put_user((int) (SID_FIFO_COMMANDS * sizeof(struct sid_command)), argp);
 
 	case SID_IOCTL_FIFOFREE:
-		return put_user((int) (kfifo_avail(&sid_fifo) * sizeof(struct sid_command)), (int __user *) arg);
+		return put_user((int) (kfifo_avail(&sid_fifo) * sizeof(struct sid_command)), argp);
 
-	case SID_IOCTL_DELAY: {
-		struct sid_command delay = {
-			.reg = DELAY_REG,
-			.delay_low = arg & 0xff,
-			.delay_high = (arg >> 8) & 0xff,
-		};
+	case SID_IOCTL_DELAY:
+		return queue_delay(arg);
 
-		err = mutex_lock_interruptible(&write_mutex);
-		if (err)
-			return err;
-		err = queue_command(&delay);
-		mutex_unlock(&write_mutex);
-		return err;
-	}
+	/* The packet is delay << 16 | register << 8, and the value read replaces
+	 * it. The SID cannot be read as its R/W pin is grounded, so that is 0, but
+	 * the delay still counts towards the next write. */
+	case SID_IOCTL_READ:
+		if (get_user(packet, argp))
+			return -EFAULT;
+		err = queue_delay((unsigned int) packet >> 16);
+		return err ? err : put_user(0, argp);
 
-	/* Accepted but not implemented. The type is always 6581 (0). */
+	/* There is no way to tell, so always 6581 (0) */
 	case SID_IOCTL_SIDTYPE:
 	case SID_IOCTL_CARDTYPE:
+		return put_user(0, argp);
+
+	/* Accepted but not implemented */
 	case SID_IOCTL_MUTE:
 	case SID_IOCTL_NOFILTER:
-	case SID_IOCTL_FLUSH:
-	case SID_IOCTL_READ:
 		return 0;
 	}
 	return -ENOTTY;
 }
 
+#ifdef CONFIG_COMPAT
+/* 32-bit programs on a 64-bit kernel */
+static long sid_compat_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+{
+	/* The only number that differs: it was defined with the size of a pointer */
+	if (cmd == _IOWR('S', 9, compat_uptr_t))
+		cmd = SID_IOCTL_READ;
+	return sid_ioctl(file, cmd, (unsigned long) compat_ptr(arg));
+}
+#endif
+
 static const struct file_operations fops = {
 	.owner = THIS_MODULE,
+	.open = device_open,
+	.release = device_release,
 	.write = device_write,
 	.unlocked_ioctl = sid_ioctl,
+#ifdef CONFIG_COMPAT
+	.compat_ioctl = sid_compat_ioctl,
+#endif
 };
 
 /* The Pi firmware puts the contents of the HAT ID EEPROM in /hat */
