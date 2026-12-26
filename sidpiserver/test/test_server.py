@@ -7,8 +7,8 @@ import subprocess
 import sys
 import time
 
-FLUSH, RESET, DELAY, WRITE, VERSION, CLOCKING, INFO = 0, 3, 4, 5, 7, 9, 11
-OK, BUSY = b"\0", b"\1"
+FLUSH, RESET, DELAY, WRITE, READ, VERSION, CLOCKING, INFO = 0, 3, 4, 5, 6, 7, 9, 11
+OK, BUSY, ERR = b"\0", b"\1", b"\2"
 
 
 def packet(cmd, data=b""):
@@ -17,6 +17,10 @@ def packet(cmd, data=b""):
 
 def write(*commands):
     return packet(WRITE, b"".join(struct.pack(">HBB", *c) for c in commands))
+
+
+def read(delay, reg, *commands):
+    return packet(READ, write(*commands)[4:] + struct.pack(">HB", delay, reg))
 
 
 def connect():
@@ -79,6 +83,15 @@ try:
     assert [x[1:] for x in w] == [(0, 1), (1, 2)], w
     assert abs(w[1][0] - w[0][0] - 100000) < 5000, w  # 98524 cycles at PAL speed
 
+    # a read plays the writes sent with it, and its delay counts too
+    assert ask(s, read(49262, 0x1b, (0, 0, 5), (0, 1, 6)) + write((49262, 2, 7)), 3) == b"\3\0" + OK
+    time.sleep(0.5)
+    w = writes()
+    assert [x[1:] for x in w] == [(0, 5), (1, 6), (2, 7)], w
+    assert abs(w[2][0] - w[0][0] - 100000) < 5000, w
+    assert ask(s, read(0, 0x1b), 2) == b"\3\0"
+    assert ask(s, read(0, 0x1b, *[(0, 0, 0)] * 2048)) == ERR  # can never fit
+
     # the same on NTSC is quicker
     assert ask(s, packet(CLOCKING, b"\1")) == OK
     assert ask(s, write((0, 0, 1), (51136, 1, 2), (51136, 1, 3))) == OK
@@ -100,6 +113,7 @@ try:
     big = write(*[(5000, 3, 3)] * 1000)
     replies = [ask(s, big) for _ in range(3)]
     assert replies == [OK, OK, BUSY], replies
+    assert ask(s, read(0, 0x1b, *[(0, 0, 0)] * 100)) == BUSY
     assert ask(s, packet(FLUSH)) == OK
     assert ask(s, packet(RESET, b"\x0f")) == OK
     time.sleep(0.2)

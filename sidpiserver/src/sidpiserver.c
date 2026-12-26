@@ -114,6 +114,20 @@ static int processPacket(const unsigned char *packet, int dataLength) {
 		if (dataLength < 3 || (dataLength - 3) % 4 != 0)
 			return invalidCommand(
 					"READ needs 4*n+3 bytes (4*n hardsid protocol + 16-bit delay + register to read)");
+		dataLength -= 3;
+		if (dataLength + 4 > BUFFER_SIZE) {	// would be BUSY forever
+			dataWrite[pos++] = ERR;
+			break;
+		}
+		if (!canBufferAccept(dataLength + 4)) {
+			dataWrite[pos++] = BUSY;
+			break;
+		}
+		// The SID cannot be read as its R/W pin is grounded, so the value is
+		// always 0. The writes before it and the delay still have to be played.
+		if (dataLength > 0)
+			sidWrite(data, dataLength);
+		sidDelay((data[dataLength] << 8) | data[dataLength + 1]);
 		dataWrite[pos++] = READ;
 		dataWrite[pos++] = 0;
 		break;

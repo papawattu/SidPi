@@ -23,7 +23,13 @@ Install the kernel headers which match your kernel version (raspberrypi-kernel-h
     make
     sudo insmod sidpi.ko clock=pal
 
-Add `board=b` or `board=d` to choose the board yourself. Check dmesg to see if the driver has loaded, or cat /proc/sidpi for its settings. It creates /dev/sid. If your player looks for /dev/sid0, link it with `sudo ln -s sid /dev/sid0`. At that point you should be able to use sidplay2 with the --hardsid parameter to play some rockin Sid tunes.
+Add `board=b` or `board=d` to choose the board yourself. Check dmesg to see if the driver has loaded, or cat /proc/sidpi for its settings. It creates /dev/sid. If your player looks for /dev/sid0, link it with `sudo ln -s sid /dev/sid0`. By default only root can use it. To let everyone in the audio group play, copy the udev rule before loading the module
+
+    sudo cp 99-sidpi.rules /etc/udev/rules.d/
+
+When the last program using /dev/sid closes it, the driver plays what is still queued and then silences the SID. If the program was killed, it silences the SID straight away.
+
+At that point you should be able to use sidplay2 with the --hardsid parameter to play some rockin Sid tunes.
 
 2) sidpiserver - Network listener for ACID 64 - listens on port 6581
 

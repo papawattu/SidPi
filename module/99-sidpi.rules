@@ -1,0 +1,3 @@
+# Lets members of the audio group use the SID, not only root.
+# Copy to /etc/udev/rules.d/ before loading the module.
+SUBSYSTEM=="sid", KERNEL=="sid", GROUP="audio", MODE="0660"
