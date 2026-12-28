@@ -203,6 +203,9 @@ static int sid_thread(void *data)
 
 		cycles = cmd.delay_high << 8 | cmd.delay_low;
 		if (speedfix == 1)
+			/* Legacy correction from the original driver, which kept no
+			 * exact timeline. Deadlines here are computed from sid_hz,
+			 * so this is only for old habits and old tunes. */
 			cycles += (cycles * 17) / 100;
 
 		/* Deadlines are absolute, so lateness does not add up */
@@ -298,8 +301,14 @@ static long sid_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 	case SID_IOCTL_FIFOSIZE:
 		return put_user((int) (SID_FIFO_COMMANDS * sizeof(struct sid_command)), argp);
 
-	case SID_IOCTL_FIFOFREE:
-		return put_user((int) (kfifo_avail(&sid_fifo) * sizeof(struct sid_command)), argp);
+	case SID_IOCTL_FIFOFREE: {
+		unsigned int avail;
+
+		spin_lock(&fifo_lock);
+		avail = kfifo_avail(&sid_fifo);
+		spin_unlock(&fifo_lock);
+		return put_user((int) (avail * sizeof(struct sid_command)), argp);
+	}
 
 	case SID_IOCTL_DELAY:
 		return queue_delay(arg);
@@ -500,4 +509,4 @@ MODULE_PARM_DESC(board, "Board revision: auto (default, from the HAT ID, else b)
 module_param(clock, charp, 0444);
 MODULE_PARM_DESC(clock, "SID clock: pal (50Hz, default) or ntsc (60Hz)");
 module_param(speedfix, int, 0444);
-MODULE_PARM_DESC(speedfix, "Set to 1 to slow down by NTSC / PAL difference (about 17%)");
+MODULE_PARM_DESC(speedfix, "Set to 1 to slow playback by 17%. A legacy correction from the original driver, not the NTSC / PAL clock difference (about 4%); with exact clocks it is normally not needed");
