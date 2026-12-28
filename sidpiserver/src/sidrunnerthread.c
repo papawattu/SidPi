@@ -197,6 +197,9 @@ static int startSidThread(void) {
 	err = pthread_setschedparam(thread, SCHED_FIFO, &param);
 	if (err != 0)
 		fprintf(stderr, "no real-time priority, timing may suffer: %s\n", strerror(err));
+
+	/* The thread runs until the process exits */
+	pthread_detach(thread);
 	return 0;
 }
 

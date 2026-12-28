@@ -20,7 +20,7 @@
 extern "C" {
 #endif
 
-#define FIFO_MAX 65536 *512
+#define FIFO_MAX (65536 * 512)
 
 typedef struct FIFO FIFO;
 

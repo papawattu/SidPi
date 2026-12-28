@@ -38,7 +38,7 @@ In the sidpiserver dir
     make
     sudo ./sidpiserver -c pal
 
-Add `-b b` or `-b d` to choose the board yourself. The client can switch between PAL and NTSC while connected. `make check` runs the tests, which do not need a Pi, and `./sidpiserver -n` prints SID writes instead of using the hardware.
+Add `-b b` or `-b d` to choose the board yourself. The client can switch between PAL and NTSC while connected. `make check` runs the tests, which do not need a Pi, and `./sidpiserver -n` prints SID writes instead of using the hardware. The server serves one client at a time and does not authenticate: anyone who can reach port 6581 can play sounds or reset the SID, so keep it on a network you trust.
 
 3) Timing
 
